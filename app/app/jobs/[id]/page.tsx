@@ -7,6 +7,7 @@ import { getStockMaterials } from "@/lib/materials";
 import { AppNav } from "../../AppNav";
 import { ActiveTabAutoScroll } from "../../ActiveTabAutoScroll";
 import { StatusBadge, DeadlineBadge } from "../../StatusBadge";
+import { VatBadge } from "../../VatBadge";
 import { OverviewTab } from "./OverviewTab";
 import { DesignTab } from "./DesignTab";
 import { CutListTab } from "./CutListTab";
@@ -91,6 +92,7 @@ export default async function JobDetailPage({
             </h1>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <StatusBadge status={job.status} />
+              <VatBadge mode={job.vatMode} />
               {job.deadline && <DeadlineBadge deadline={job.deadline} status={job.status} />}
             </div>
           </div>

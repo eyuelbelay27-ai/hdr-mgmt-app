@@ -67,6 +67,13 @@ enum ExpenseSource {
   Budget
 }
 
+/// Whether a job's sold price is charged with 15% VAT on top. Null on jobs
+/// created before this was asked ("VAT not set").
+enum VatMode {
+  WithVat
+  NoVat
+}
+
 enum PaymentType {
   Advance
   Final
@@ -213,6 +220,13 @@ model Job {
   costEstimateCommissionMode    CommissionMode     @default(Percentage)
   costEstimateCommissionPercent Decimal            @default(7) @db.Decimal(5, 2)
   costEstimateCommissionAmount  Decimal            @default(0) @db.Decimal(14, 2)
+  // 3% service charge on the Sub Total, always on for jobs created after it
+  // was introduced (lowers profit like commission). Older jobs keep false so
+  // their figures don't change.
+  costEstimateServiceChargeActive Boolean @default(false)
+  // With VAT / No VAT, asked on New Job. The sold price is before VAT; the
+  // remaining payment adds 15% for WithVat jobs.
+  vatMode                         VatMode?
   costEstimateItems             CostEstimateItem[]
 
   // Budget (Section 7.3, 6.1)

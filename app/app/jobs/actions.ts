@@ -49,6 +49,9 @@ export async function createJobAction(
   if (!clientPhone) return { error: "Client phone is required." };
   if (!clientAddress) return { error: "Client address is required." };
   if (!salesRep) return { error: "The sales rep's name is required." };
+  const vatRaw = formData.get("vatMode");
+  if (vatRaw !== "WithVat" && vatRaw !== "NoVat") return { error: "Choose whether the job is With VAT or No VAT." };
+  const vatMode = vatRaw;
   const deadlineError = requestedDeadlineError(requestedDeadline);
   if (deadlineError) return { error: deadlineError };
   if (!advanceAmountRaw || !Number.isFinite(advanceAmount) || advanceAmount <= 0) {
@@ -73,6 +76,9 @@ export async function createJobAction(
 
   await prisma.job.create({
     data: {
+      vatMode,
+      // 3% service charge applies to every job created from now on.
+      costEstimateServiceChargeActive: true,
       jobNumber,
       clientName,
       title,

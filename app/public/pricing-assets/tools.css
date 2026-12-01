@@ -666,7 +666,7 @@ body { background: var(--g-bg) !important; color: var(--g-ink) !important; }
 #costTable .section-row td { display: flex !important; align-items: center; justify-content: space-between; gap: 6px; height: 24px; padding: 0 12px 0 10px !important; background: #fff !important; border-bottom: 1px solid #F1E6E9 !important; font-size: 10px !important; font-weight: 800; letter-spacing: .07em; color: var(--g-red) !important; text-transform: uppercase; }
 #costTable .mc-subtotal { font-weight: 700; letter-spacing: 0; color: var(--g-mute); font-variant-numeric: tabular-nums; text-transform: none; }
 #lbxSearchEmpty { padding: 20px 12px; font-size: 12px; color: var(--g-mute); }
-.mc-totals { flex-shrink: 0; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--g-ink); color: #fff; }
+.mc-totals { flex-shrink: 0; display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--g-ink); color: #fff; }
 .mc-totals > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .mc-totals > div + div { border-left: 1px solid #3A3236; padding-left: 10px; }
 .mc-tl { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: #CFC5CA; }
@@ -747,3 +747,8 @@ body.pt-has-bar { padding-bottom: calc(var(--pt-bar-h) + env(safe-area-inset-bot
 #pricingSaved.is-saving { background: #fff; color: var(--g-mute, #675E63); }
 #pricingSaved.is-saved { background: #E3F5EA; color: #17663A; }
 #pricingSaved.is-error { background: #FDECEF; color: #9C1034; }
+/* four totals (with the service charge) wrap 2×2 on phones */
+@media (max-width: 520px) {
+  .mc-totals { grid-template-columns: 1fr 1fr; row-gap: 6px; }
+  .mc-totals > div:nth-child(3) { border-left: 0; padding-left: 0; }
+}

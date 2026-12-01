@@ -10,6 +10,7 @@ import { costEstimateTotals } from "@/lib/calc/cost-estimate";
 import { round2, toNumber } from "@/lib/money";
 import { AppNav } from "../../AppNav";
 import { StatusBadge } from "../../StatusBadge";
+import { VatBadge } from "../../VatBadge";
 import { Lightbox } from "../../Lightbox";
 import { markReconciledAction, revertToPendingAction, closeJobAction, reopenJobAction } from "../actions";
 import { FlagForReviewControl } from "../FlagForReviewControl";
@@ -42,9 +43,10 @@ export default async function ReconciliationDetailPage({ params }: { params: Pro
     job.costEstimateCommissionActive,
     job.costEstimateCommissionMode,
     job.costEstimateCommissionPercent,
-    job.costEstimateCommissionAmount
+    job.costEstimateCommissionAmount,
+    job.costEstimateServiceChargeActive
   );
-  const finalProfit = finalProfitAfterExpenses(job.costEstimateSoldPrice, job.expenses, totals.commission);
+  const finalProfit = finalProfitAfterExpenses(job.costEstimateSoldPrice, job.expenses, totals.commission + totals.serviceCharge);
   const stats = expensesStats(job.expenses);
   const receiptedExpenses = job.expenses.filter((e) => e.receiptUrl);
   // Purchases never linked to a budget line (added directly in Expenses,
@@ -89,6 +91,7 @@ export default async function ReconciliationDetailPage({ params }: { params: Pro
         <h1 style={{ margin: "4px 0 6px" }}>{job.jobNumber} — {job.clientName}</h1>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <StatusBadge status={job.status} />
+          <VatBadge mode={job.vatMode} />
           <span className="badge" style={{ background: "var(--surface-3)", color: "var(--text-dim)" }}>
             Reconciliation: {job.reconciliationStatus}
           </span>
@@ -275,10 +278,11 @@ export default async function ReconciliationDetailPage({ params }: { params: Pro
 
         <section className="card" style={{ marginTop: 24, padding: 16 }}>
           <h3 style={{ marginTop: 0 }}>4. Final Profit After Expenses</h3>
-          <div className="label">Sold Price − Actual Total Expenses − Commission</div>
+          <div className="label">Sold Price{job.vatMode === "WithVat" ? " (before VAT)" : ""} − Actual Total Expenses − Commission{totals.serviceCharge ? " − Service Charge" : ""}</div>
           <div style={{ fontSize: 22, fontWeight: 700, marginTop: 6 }}>{finalProfit.toLocaleString()} Br</div>
           <div className="label" style={{ marginTop: 6 }}>
             {toNumber(job.costEstimateSoldPrice).toLocaleString()} − {actual.toLocaleString()} − {totals.commission.toLocaleString()}
+            {totals.serviceCharge ? ` − ${totals.serviceCharge.toLocaleString()}` : ""}
           </div>
         </section>
 

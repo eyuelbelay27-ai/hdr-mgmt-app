@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { deleteInventoryEntryAction } from "./actions";
+import { VatBadge, type VatMode } from "../VatBadge";
 
 const MONTH_ABBR = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
@@ -15,7 +16,7 @@ interface Row {
   unit: string | null;
   source: string;
   note: string | null;
-  job: { id: string; jobNumber: string; clientName: string } | null;
+  job: { id: string; jobNumber: string; clientName: string; vatMode: VatMode | null } | null;
 }
 
 /** Compact single-row card for the Inventory Transactions list, mobile only.
@@ -63,7 +64,7 @@ export function InventoryRow({ row, deletable }: { row: Row; deletable: boolean 
             <div>
               <div className="label" style={{ marginBottom: 2 }}>Project</div>
               {row.job ? (
-                <a href={`/jobs/${row.job.id}`} style={{ fontSize: 13.5 }}>{row.job.jobNumber} — {row.job.clientName}</a>
+                <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><a href={`/jobs/${row.job.id}`} style={{ fontSize: 13.5 }}>{row.job.jobNumber} — {row.job.clientName}</a><VatBadge mode={row.job.vatMode} /></span>
               ) : (
                 <span className="label">—</span>
               )}

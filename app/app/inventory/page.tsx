@@ -12,6 +12,7 @@ import { RecordFormToggle } from "./RecordFormToggle";
 import { InventoryRow } from "./InventoryRow";
 import { ResetInventoryControl } from "./ResetInventoryControl";
 import { deleteInventoryEntryAction } from "./actions";
+import { VatBadge } from "../VatBadge";
 
 const TABS = [
   { key: "in", label: "Stock In" },
@@ -123,7 +124,7 @@ export default async function InventoryPage({
                     <td className="label" data-label="Source">{e.source}</td>
                     <td data-label="Project">
                       {e.job ? (
-                        <a href={`/jobs/${e.job.id}`}>{e.job.jobNumber} — {e.job.clientName}</a>
+                        <span style={{ display: "inline-flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}><a href={`/jobs/${e.job.id}`}>{e.job.jobNumber} — {e.job.clientName}</a><VatBadge mode={e.job.vatMode} /></span>
                       ) : (
                         "—"
                       )}

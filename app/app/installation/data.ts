@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { toNumber, round2 } from "@/lib/money";
-import { remainingPayment } from "@/lib/calc/payments";
+import { amountDue, remainingPayment, vatAmount, type VatMode } from "@/lib/calc/payments";
 import { appJobKey, ethSlot, readStore } from "@/lib/workshop/store";
 
 export interface FileData {
@@ -48,8 +48,12 @@ export interface InstallationRequestData {
   remainingBefore: number;
   remainingAfter: number;
   installDays: string[];
+  vatMode: VatMode | null;
   /** Approver-only: the job's price and every payment already on it. */
   soldPrice: number | null;
+  /** Approver-only: VAT on the sold price, and sold price + VAT. */
+  vat: number | null;
+  totalDue: number | null;
   jobPayments: JobPaymentData[] | null;
 }
 
@@ -59,6 +63,7 @@ export interface EligibleJob {
   title: string;
   clientName: string;
   remaining: number;
+  vatMode: VatMode | null;
 }
 
 const file = (name: string | null, url: string | null, kind: string | null): FileData | null =>
@@ -83,7 +88,7 @@ export async function loadRequests(_userId: string, canApprove: boolean): Promis
           title: true,
           clientName: true,
           salesRep: true,
-          costEstimateSoldPrice: true,
+          costEstimateSoldPrice: true, vatMode: true,
           payments: { orderBy: { date: "asc" } },
         },
       },
@@ -103,7 +108,7 @@ export async function loadRequests(_userId: string, canApprove: boolean): Promis
     // Once approved, this request's payments are already on the job.
     const recorded = new Set(r.payments.map((p) => p.paymentId).filter(Boolean));
     const before = r.job.payments.filter((p) => !recorded.has(p.id));
-    const remainingBefore = remainingPayment(r.job.costEstimateSoldPrice, before);
+    const remainingBefore = remainingPayment(r.job.costEstimateSoldPrice, before, r.job.vatMode);
     return {
       id: r.id,
       status: r.status,
@@ -131,7 +136,10 @@ export async function loadRequests(_userId: string, canApprove: boolean): Promis
       remainingBefore,
       remainingAfter: Math.max(0, round2(remainingBefore - requestTotal)),
       installDays: installDays(r.job.id),
+      vatMode: r.job.vatMode,
       soldPrice: canApprove ? toNumber(r.job.costEstimateSoldPrice) : null,
+      vat: canApprove ? vatAmount(r.job.costEstimateSoldPrice, r.job.vatMode) : null,
+      totalDue: canApprove ? amountDue(r.job.costEstimateSoldPrice, r.job.vatMode) : null,
       jobPayments: canApprove
         ? before.map((p) => ({
             id: p.id,
@@ -151,13 +159,14 @@ export async function loadEligibleJobs(): Promise<EligibleJob[]> {
   const jobs = await prisma.job.findMany({
     where: { status: "ApprovedBudget", installationRequests: { none: { status: "Pending" } } },
     orderBy: { jobNumber: "desc" },
-    select: { id: true, jobNumber: true, title: true, clientName: true, costEstimateSoldPrice: true, payments: { select: { type: true, amount: true } } },
+    select: { id: true, jobNumber: true, title: true, clientName: true, costEstimateSoldPrice: true, vatMode: true, payments: { select: { type: true, amount: true } } },
   });
   return jobs.map((j) => ({
     id: j.id,
     jobNumber: j.jobNumber,
     title: j.title,
     clientName: j.clientName,
-    remaining: remainingPayment(j.costEstimateSoldPrice, j.payments),
+    remaining: remainingPayment(j.costEstimateSoldPrice, j.payments, j.vatMode),
+    vatMode: j.vatMode,
   }));
 }

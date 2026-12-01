@@ -240,6 +240,7 @@ if (!window.storage) {
       <div class="summary-line"><span class="muted">Subtotal</span><span id="dispSubtotal" class="muted">0 ETB</span></div>
       <div class="summary-line"><span>Profit (<span id="dispProfitPct">0</span>%)</span><span id="dispProfitAmt">0 ETB</span></div>
       <div class="summary-line"><span>Commission (<span id="dispCommPct">0</span>%)</span><span id="dispCommAmt">0 ETB</span></div>
+      <div class="summary-line"><span>Service Charge (3%)</span><span id="dispServiceAmt">0 ETB</span></div>
       <div class="summary-line total"><span>Grand Total</span><span id="dispGrandTotal">0 ETB</span></div>
       <div class="actions">
         <button class="btn" id="generateInvoiceBtn">⬇ Download Invoice (A4 PDF)</button>
@@ -543,7 +544,9 @@ function calculate(){
   }
   const effectiveProfitPct = (profitOn && subtotal > 0) ? (profitAmt/subtotal*100) : profitPct;
   const commAmt = commOn ? subtotal * (commPct/100) : 0;
-  const grandTotal = subtotal + profitAmt + commAmt;
+  // 3% service charge on the subtotal: always applied, cannot be turned off.
+  const serviceAmt = Math.round(subtotal * 0.03 * 100) / 100;
+  const grandTotal = subtotal + profitAmt + commAmt + serviceAmt;
 
   document.getElementById('dispSignCost').textContent = (valid ? signPrice : 0).toLocaleString() + ' ETB';
   document.getElementById('dispWorkshopCost').textContent = workshopCost.toLocaleString() + ' ETB';
@@ -553,9 +556,10 @@ function calculate(){
   document.getElementById('dispProfitAmt').textContent = profitAmt.toLocaleString() + ' ETB';
   document.getElementById('dispCommPct').textContent = commPct;
   document.getElementById('dispCommAmt').textContent = commAmt.toLocaleString() + ' ETB';
+  document.getElementById('dispServiceAmt').textContent = serviceAmt.toLocaleString() + ' ETB';
   document.getElementById('dispGrandTotal').textContent = grandTotal.toLocaleString() + ' ETB';
 
-  lastCalc = { valid, design, invoiceDesignName, sizeDesc, signPrice, subtotal, grandTotal };
+  lastCalc = { valid, design, invoiceDesignName, sizeDesc, signPrice, subtotal, serviceAmt, grandTotal };
 }
 
 // ---------- PDF Invoice ----------
@@ -643,13 +647,19 @@ async function actuallyGenerateInvoice(){
   // The invoice's "Subtotal" is the final quoted price (profit/commission already
   // folded in and intentionally not itemized for the client) -- VAT and Total Due
   // must calculate from this exact same number, not from the pre-markup internal cost.
-  const subtotal = lastCalc.grandTotal;
+  // The 3% service charge is its own line on the invoice, so the Subtotal
+  // here is the quoted price without it.
+  const serviceAmt = lastCalc.serviceAmt || 0;
+  const subtotal = lastCalc.grandTotal - serviceAmt;
   let vatAmt = 0;
-  let total = subtotal;
+  let total = subtotal + serviceAmt;
 
   doc.setFontSize(10);
   doc.text('Subtotal', 140, y);
   doc.text(`${subtotal.toLocaleString(undefined,{maximumFractionDigits:0})} ETB`, 195, y, { align: 'right' });
+  y += 7;
+  doc.text('Service Charge (3%)', 140, y);
+  doc.text(`${serviceAmt.toLocaleString(undefined,{maximumFractionDigits:0})} ETB`, 195, y, { align: 'right' });
   y += 7;
 
   if(includeVat){

@@ -15,6 +15,7 @@ import { prisma } from "@/lib/prisma";
 import { JobStatus } from "@prisma/client";
 import { canSeePage, canSeeTab, type TabKey } from "@/lib/permissions";
 import { remainingPayment } from "@/lib/calc/payments";
+import { VatBadge } from "./VatBadge";
 import { AppNav } from "./AppNav";
 import { StatusBadge, DeadlineBadge } from "./StatusBadge";
 import { PurchaseOrdersPanel } from "./PurchaseOrdersPanel";
@@ -75,7 +76,7 @@ export default async function DashboardPage({
     include: { payments: true },
   });
   const remainingRows = jobsWithPayments
-    .map((j) => ({ job: j, remaining: remainingPayment(j.costEstimateSoldPrice, j.payments) }))
+    .map((j) => ({ job: j, remaining: remainingPayment(j.costEstimateSoldPrice, j.payments, j.vatMode) }))
     .filter((r) => r.remaining > 0)
     .sort((a, b) => b.remaining - a.remaining);
   const remainingTotal = Math.round(remainingRows.reduce((s, r) => s + r.remaining, 0) * 100) / 100;
@@ -206,7 +207,7 @@ export default async function DashboardPage({
                           {j.deadline && <DeadlineBadge deadline={j.deadline} status={j.status} />}
                         </a>
                       </td>
-                      <td data-label="Status"><StatusBadge status={j.status} /></td>
+                      <td data-label="Status"><span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}><StatusBadge status={j.status} /><VatBadge mode={j.vatMode} /></span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -234,7 +235,7 @@ export default async function DashboardPage({
                   {remainingRows.map(({ job, remaining }) => (
                     <tr key={job.id}>
                       <td className="mono" data-label="Job #"><a href={`/jobs/${job.id}`}>{job.jobNumber}</a></td>
-                      <td data-label="Client">{job.clientName}</td>
+                      <td data-label="Client"><span style={{ display: "inline-flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>{job.clientName}<VatBadge mode={job.vatMode} /></span></td>
                       <td className="mono" data-label="Remaining">{remaining.toLocaleString()} Br</td>
                     </tr>
                   ))}
