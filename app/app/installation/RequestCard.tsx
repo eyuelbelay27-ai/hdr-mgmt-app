@@ -14,6 +14,7 @@ import {
 } from "./actions";
 import type { InstallationRequestData } from "./data";
 import { br } from "./RequestForm";
+import { VatBadge } from "../VatBadge";
 
 const STATUS_TONE: Record<string, { bg: string; fg: string }> = {
   Pending: { bg: "var(--warn-soft)", fg: "var(--warn)" },
@@ -165,6 +166,7 @@ export function RequestCard({
                 Still owes {br(r.remainingAfter)}
               </span>
             )}
+            <VatBadge mode={r.vatMode} />
             <span className="label" style={{ margin: 0 }}>{r.clientName}</span>
           </span>
         </div>
@@ -181,14 +183,20 @@ export function RequestCard({
           <div className="inst-summary">
             {r.soldPrice !== null && (
               <div>
-                <span>Sold price</span>
+                <span>Sold price{r.vatMode === "WithVat" ? " (before VAT)" : ""}</span>
                 <b>{br(r.soldPrice)}</b>
+              </div>
+            )}
+            {r.vatMode === "WithVat" && r.vat !== null && r.totalDue !== null && (
+              <div>
+                <span>VAT 15% · Total with VAT</span>
+                <b>{br(r.vat)} · {br(r.totalDue)}</b>
               </div>
             )}
             {r.soldPrice !== null && (
               <div>
                 <span>Paid before</span>
-                <b>{br(Math.max(0, r.soldPrice - r.remainingBefore))}</b>
+                <b>{br(Math.max(0, (r.totalDue ?? r.soldPrice) - r.remainingBefore))}</b>
               </div>
             )}
             <div>
@@ -196,7 +204,7 @@ export function RequestCard({
               <b>{br(r.requestTotal)}</b>
             </div>
             <div className={owed ? "owed" : "paid"}>
-              <span>Remaining after</span>
+              <span>Remaining after{r.vatMode === "WithVat" ? " (with VAT)" : ""}</span>
               <b>{br(r.remainingAfter)}</b>
             </div>
           </div>

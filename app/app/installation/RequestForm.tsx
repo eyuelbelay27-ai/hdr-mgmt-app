@@ -7,6 +7,7 @@ import { Lightbox } from "../Lightbox";
 import { createInstallationRequestAction, updateInstallationRequestAction, uploadInstallationFileAction } from "./actions";
 import { PAYMENT_METHODS } from "./shared";
 import type { EligibleJob, FileData, InstallationRequestData } from "./data";
+import { VatBadge } from "../VatBadge";
 
 interface PaymentRow {
   key: number;
@@ -142,14 +143,14 @@ export function RequestForm({
       <Step n={1} title="Job to be installed" hint={editing ? undefined : "Jobs in implementation (Approved Budget) without a waiting request."}>
         {editing ? (
           <div className="inst-job-fixed">
-            <b>{editing.jobNumber}</b> · {editing.jobTitle} <span className="label">— {editing.clientName}</span>
+            <b>{editing.jobNumber}</b> · {editing.jobTitle} <span className="label">— {editing.clientName}</span> <VatBadge mode={editing.vatMode} />
           </div>
         ) : jobs.length ? (
           <select className="input" value={jobId} onChange={(e) => setJobId(e.target.value)}>
             <option value="">Choose a job…</option>
             {jobs.map((j) => (
               <option key={j.id} value={j.id}>
-                {j.jobNumber} · {j.title} — {j.clientName}
+                {j.jobNumber} · {j.title} — {j.clientName} · {j.vatMode === "WithVat" ? "With VAT" : j.vatMode === "NoVat" ? "No VAT" : "VAT not set"}
               </option>
             ))}
           </select>
@@ -158,7 +159,8 @@ export function RequestForm({
         )}
         {(job || editing) && (
           <div className={`inst-balance${remaining > 0 ? " owed" : ""}`}>
-            Remaining balance on this job: <b>{br(remaining)}</b>
+            Remaining balance on this job{(editing?.vatMode ?? job?.vatMode) === "WithVat" ? " (with 15% VAT)" : ""}: <b>{br(remaining)}</b>{" "}
+            <VatBadge mode={editing ? editing.vatMode : job?.vatMode ?? null} />
           </div>
         )}
       </Step>

@@ -143,6 +143,10 @@ export async function updateSoldPriceAction(
   const commissionMode = formData.get("commissionMode") === "Manual" ? "Manual" : "Percentage";
   const commissionPercent = toNumber(formData.get("commissionPercent"));
   const commissionAmount = toNumber(formData.get("commissionAmount"));
+  // With VAT / No VAT: only ever set to one of the two (a job that has a
+  // choice can't go back to "not set").
+  const vatRaw = formData.get("vatMode");
+  const vatMode = vatRaw === "WithVat" || vatRaw === "NoVat" ? vatRaw : undefined;
   if (soldPrice < 0) return { error: "Sold price can't be negative." };
   if (commissionActive && commissionMode === "Percentage" && commissionPercent < 0) {
     return { error: "Commission percentage can't be negative." };
@@ -159,6 +163,7 @@ export async function updateSoldPriceAction(
       costEstimateCommissionMode: commissionMode,
       costEstimateCommissionPercent: commissionPercent,
       costEstimateCommissionAmount: commissionAmount,
+      ...(vatMode ? { vatMode } : {}),
     },
   });
   revalidatePath(`/jobs/${jobId}`);

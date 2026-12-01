@@ -5,7 +5,8 @@ import { DollarSign, Wallet, Clock, CalendarDays, ChevronRight } from "lucide-re
 import { StatusBadge, DeadlineBadge } from "../StatusBadge";
 import { BudgetPaidBadge } from "../BudgetPaidBadge";
 import { loadMoreJobsAction } from "./listActions";
-import type { JobListItem, JobListFilter } from "./listData";
+import type { JobListItem, JobListFilter, PaymentMatch } from "./listData";
+import { VatBadge } from "../VatBadge";
 
 /**
  * Owns the loaded job rows as local state, seeded once from the server —
@@ -73,7 +74,9 @@ export function JobsList({
                   <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
                     <StatusBadge status={j.status} />
                     {j.budgetStatus === "Approved" && <BudgetPaidBadge paid={j.budgetPaid} />}
+                    <VatBadge mode={j.vatMode} />
                   </div>
+                  {canSeeFinancials && <Matches list={j.matches} />}
                 </td>
                 {canSeeFinancials && (
                   <>
@@ -131,9 +134,11 @@ export function JobsList({
                 <div style={{ display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start" }}>
                   <StatusBadge status={j.status} />
                   {j.budgetStatus === "Approved" && <BudgetPaidBadge paid={j.budgetPaid} />}
+                  <VatBadge mode={j.vatMode} />
                 </div>
               </div>
             </div>
+            {canSeeFinancials && <Matches list={j.matches} />}
 
             {canSeeFinancials && (
               <div className="job-card-financials">
@@ -193,5 +198,20 @@ export function JobsList({
         </div>
       )}
     </>
+  );
+}
+
+/** Payments that matched a money-amount search, shown under the job. */
+function Matches({ list }: { list: PaymentMatch[] }) {
+  if (!list.length) return null;
+  return (
+    <div className="job-matches">
+      {list.slice(0, 4).map((m, i) => (
+        <span key={i} className="job-match">
+          {m.pending ? "Waiting approval" : m.kind} {m.amount.toLocaleString()} Br · {m.date}
+        </span>
+      ))}
+      {list.length > 4 && <span className="job-match">+{list.length - 4} more</span>}
+    </div>
   );
 }

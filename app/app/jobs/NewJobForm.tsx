@@ -53,6 +53,12 @@ export function NewJobForm() {
         <input className="input" id="salesRep" name="salesRep" required autoComplete="off" />
       </div>
       <EthDateField id="requestedDeadline" name="requestedDeadline" label="Deadline" required />
+      <fieldset className="vat-radio">
+        <legend className="label">Is this job with VAT?</legend>
+        <label><input type="radio" name="vatMode" value="WithVat" required /><span>With VAT</span></label>
+        <label><input type="radio" name="vatMode" value="NoVat" required /><span>No VAT</span></label>
+        <small className="label" style={{ margin: 0, gridColumn: "1 / -1" }}>The sold price is entered before VAT. For With-VAT jobs, 15% VAT is added to the remaining payment.</small>
+      </fieldset>
       <div>
         <label className="label" htmlFor="advanceAmount">Advance Payment (Br)</label>
         <input className="input" id="advanceAmount" name="advanceAmount" type="number" min="0" step="0.01" required />

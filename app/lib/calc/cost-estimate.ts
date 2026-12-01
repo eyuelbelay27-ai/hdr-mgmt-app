@@ -56,13 +56,18 @@ export type CommissionMode = "Percentage" | "Manual";
  * 7%) or Manual (a flat Br figure typed directly, ignoring Sub Total
  * entirely).
  */
+/** Service charge rate: 3% of the Sub Total (user request). */
+export const SERVICE_CHARGE_PERCENT = 3;
+
 export function costEstimateTotals(
   items: CostEstimateLine[],
   soldPrice: unknown,
   commissionActive: boolean,
   commissionMode: CommissionMode,
   commissionPercent: unknown,
-  commissionAmount: unknown
+  commissionAmount: unknown,
+  /** Always on for jobs created after the service charge was introduced. */
+  serviceChargeActive = false
 ) {
   const subTotal = round2(items.reduce((sum, i) => sum + costEstimateLineTotal(i), 0));
   const commission = !commissionActive
@@ -70,7 +75,8 @@ export function costEstimateTotals(
     : commissionMode === "Manual"
       ? round2(toNumber(commissionAmount))
       : round2(subTotal * (toNumber(commissionPercent) / 100));
+  const serviceCharge = serviceChargeActive ? round2(subTotal * (SERVICE_CHARGE_PERCENT / 100)) : 0;
   const sold = toNumber(soldPrice);
-  const profit = round2(sold - subTotal - commission);
-  return { subTotal, commission, profit, grandTotal: sold };
+  const profit = round2(sold - subTotal - commission - serviceCharge);
+  return { subTotal, commission, serviceCharge, profit, grandTotal: sold };
 }

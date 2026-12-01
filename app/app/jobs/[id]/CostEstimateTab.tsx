@@ -2,6 +2,9 @@ import { can, canViewAction, type PermissionSubject } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { costEstimateTotals, costEstimateLineTotal, isOrphanedLine, type CommissionMode } from "@/lib/calc/cost-estimate";
 import { toNumber } from "@/lib/money";
+import { amountDue, vatAmount, VAT_PERCENT, type VatMode } from "@/lib/calc/payments";
+import { SERVICE_CHARGE_PERCENT } from "@/lib/calc/cost-estimate";
+import { VatBadge } from "../../VatBadge";
 import { CostEstimateCategorySheet } from "./CostEstimateCategorySheet";
 import { SoldPriceForm } from "./SoldPriceForm";
 
@@ -27,6 +30,8 @@ interface CostJob {
   costEstimateCommissionMode: CommissionMode;
   costEstimateCommissionPercent: unknown;
   costEstimateCommissionAmount: unknown;
+  costEstimateServiceChargeActive: boolean;
+  vatMode: VatMode | null;
 }
 
 export async function CostEstimateTab({
@@ -80,7 +85,8 @@ export async function CostEstimateTab({
     job.costEstimateCommissionActive,
     job.costEstimateCommissionMode,
     job.costEstimateCommissionPercent,
-    job.costEstimateCommissionAmount
+    job.costEstimateCommissionAmount,
+    job.costEstimateServiceChargeActive
   );
 
   return (
@@ -118,10 +124,12 @@ export async function CostEstimateTab({
               commissionMode={job.costEstimateCommissionMode}
               commissionPercent={toNumber(job.costEstimateCommissionPercent)}
               commissionAmount={toNumber(job.costEstimateCommissionAmount)}
+              vatMode={job.vatMode}
             />
           ) : (
-            <div className="label">
-              Sold Price: {toNumber(job.costEstimateSoldPrice).toLocaleString()} Br · Commission{" "}
+            <div className="label" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <VatBadge mode={job.vatMode} />
+              Sold Price{job.vatMode === "WithVat" ? " (before VAT)" : ""}: {toNumber(job.costEstimateSoldPrice).toLocaleString()} Br · Commission{" "}
               {job.costEstimateCommissionActive ? "active" : "off"}
             </div>
           )}
@@ -134,14 +142,28 @@ export async function CostEstimateTab({
               <div className="label">Commission</div>
               <div className="mono">{totals.commission.toLocaleString()} Br</div>
             </div>
+            {job.costEstimateServiceChargeActive && (
+              <div>
+                <div className="label">Service Charge ({SERVICE_CHARGE_PERCENT}%)</div>
+                <div className="mono">{totals.serviceCharge.toLocaleString()} Br</div>
+              </div>
+            )}
             <div>
               <div className="label">Profit</div>
               <div className="mono">{totals.profit.toLocaleString()} Br</div>
             </div>
             <div>
-              <div className="label">Grand Total (Sold Price)</div>
+              <div className="label">Grand Total (Sold Price{job.vatMode === "WithVat" ? ", before VAT" : ""})</div>
               <div className="mono">{totals.grandTotal.toLocaleString()} Br</div>
             </div>
+            {job.vatMode === "WithVat" && (
+              <div>
+                <div className="label">VAT {VAT_PERCENT}% · Total with VAT</div>
+                <div className="mono">
+                  {vatAmount(job.costEstimateSoldPrice, job.vatMode).toLocaleString()} · {amountDue(job.costEstimateSoldPrice, job.vatMode).toLocaleString()} Br
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

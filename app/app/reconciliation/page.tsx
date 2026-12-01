@@ -6,6 +6,7 @@ import { canSeePage } from "@/lib/permissions";
 import { totalAllocatedCash } from "@/lib/calc/budget";
 import { actualTotalExpenses } from "@/lib/calc/reconciliation";
 import { AppNav } from "../AppNav";
+import { VatBadge } from "../VatBadge";
 import { StatusBadge } from "../StatusBadge";
 
 const RECONCILIATION_STATUS_TONE: Record<string, { bg: string; fg: string }> = {
@@ -67,7 +68,7 @@ export default async function ReconciliationListPage() {
                       <a href={`/reconciliation/${j.id}`} style={{ color: "inherit" }}>{j.jobNumber}</a>
                     </td>
                     <td data-label="Client">{j.clientName}</td>
-                    <td data-label="Status"><StatusBadge status={j.status} /></td>
+                    <td data-label="Status"><span style={{ display: "inline-flex", gap: 6, flexWrap: "wrap" }}><StatusBadge status={j.status} /><VatBadge mode={j.vatMode} /></span></td>
                     <td className="mono" data-label="Allocated">{allocated.toLocaleString()}</td>
                     <td className="mono" data-label="Actual">{actual.toLocaleString()}</td>
                     <td className="mono" data-label="Variance" style={{ color: variance > 0 ? "var(--danger)" : "var(--success)" }}>
@@ -99,7 +100,7 @@ export default async function ReconciliationListPage() {
             <a key={j.id} href={`/reconciliation/${j.id}`} className="card expense-row" style={{ display: "block", textDecoration: "none", color: "inherit" }}>
               <div className="expense-row-header" style={{ cursor: "pointer" }}>
                 <div className="expense-row-main">
-                  <div className="expense-row-item">{j.jobNumber} — {j.clientName}</div>
+                  <div className="expense-row-item">{j.jobNumber} — {j.clientName} <VatBadge mode={j.vatMode} /></div>
                   <span
                     className="badge"
                     style={{

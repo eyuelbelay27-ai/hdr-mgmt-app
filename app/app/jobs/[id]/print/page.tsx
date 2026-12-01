@@ -3,10 +3,11 @@ import { getCurrentUser } from "@/lib/current-user";
 import { prisma } from "@/lib/prisma";
 import { canSeePage, canSeeTab } from "@/lib/permissions";
 import { STATUS_LABEL } from "@/lib/job-status";
-import { costEstimateTotals, costEstimateLineTotal, isOrphanedLine } from "@/lib/calc/cost-estimate";
+import { costEstimateTotals, costEstimateLineTotal, isOrphanedLine, SERVICE_CHARGE_PERCENT } from "@/lib/calc/cost-estimate";
+import { VatBadge } from "../../../VatBadge";
 import { totalAllocatedCash } from "@/lib/calc/budget";
 import { actualTotalExpenses, actualExpenseAmount, finalProfitAfterExpenses } from "@/lib/calc/reconciliation";
-import { remainingPayment } from "@/lib/calc/payments";
+import { amountDue, remainingPayment, vatAmount, VAT_PERCENT } from "@/lib/calc/payments";
 import { toNumber } from "@/lib/money";
 import { PrintButton } from "./PrintButton";
 import { PrintPlate } from "./PrintPlate";
@@ -58,12 +59,13 @@ export default async function JobPrintPage({ params }: { params: Promise<{ id: s
     job.costEstimateCommissionActive,
     job.costEstimateCommissionMode,
     job.costEstimateCommissionPercent,
-    job.costEstimateCommissionAmount
+    job.costEstimateCommissionAmount,
+    job.costEstimateServiceChargeActive
   );
   const allocated = totalAllocatedCash(job.budgetItems);
   const actual = actualTotalExpenses(job.expenses);
-  const finalProfit = finalProfitAfterExpenses(job.costEstimateSoldPrice, job.expenses, totals.commission);
-  const remaining = remainingPayment(job.costEstimateSoldPrice, job.payments);
+  const finalProfit = finalProfitAfterExpenses(job.costEstimateSoldPrice, job.expenses, totals.commission + totals.serviceCharge);
+  const remaining = remainingPayment(job.costEstimateSoldPrice, job.payments, job.vatMode);
 
   return (
     <div style={{ padding: 24 }}>
@@ -78,6 +80,7 @@ export default async function JobPrintPage({ params }: { params: Promise<{ id: s
           <span style={{ fontWeight: 700, fontSize: 15, color: "#221c1f" }}>Hadar Advertising</span>
         </div>
         <h1>{job.jobNumber} — {job.clientName}</h1>
+        <p><VatBadge mode={job.vatMode} /></p>
         <p className="label">
           {job.title} ·{" "}
           {job.status === "Closed"
@@ -161,7 +164,11 @@ export default async function JobPrintPage({ params }: { params: Promise<{ id: s
         {canSeeFinancials && (
           <>
             <p>Commission: {totals.commission.toLocaleString()} Br</p>
-            <p>Sold Price: {totals.grandTotal.toLocaleString()} Br</p>
+            {job.costEstimateServiceChargeActive && <p>Service Charge ({SERVICE_CHARGE_PERCENT}%): {totals.serviceCharge.toLocaleString()} Br</p>}
+            <p>Sold Price{job.vatMode === "WithVat" ? " (before VAT)" : ""}: {totals.grandTotal.toLocaleString()} Br</p>
+            {job.vatMode === "WithVat" && (
+              <p>VAT ({VAT_PERCENT}%): {vatAmount(job.costEstimateSoldPrice, job.vatMode).toLocaleString()} Br · Total with VAT: {amountDue(job.costEstimateSoldPrice, job.vatMode).toLocaleString()} Br</p>
+            )}
             <p>Profit: {totals.profit.toLocaleString()} Br</p>
           </>
         )}

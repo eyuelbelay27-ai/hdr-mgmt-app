@@ -73,7 +73,7 @@ export default async function JobsPage({
               id="q"
               name="q"
               defaultValue={q}
-              placeholder="Search by client, job #, or title"
+              placeholder={canSeeFinancials ? "Search by client, job #, title or amount" : "Search by client, job #, or title"}
               style={{ paddingLeft: 36, borderRadius: 999 }}
             />
           </div>

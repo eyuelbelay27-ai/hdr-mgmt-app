@@ -99,14 +99,14 @@ export async function createInstallationRequestAction(input: RequestInput): Prom
   }
   const job = await prisma.job.findUnique({
     where: { id: String(input?.jobId ?? "") },
-    select: { id: true, jobNumber: true, title: true, status: true, costEstimateSoldPrice: true, payments: { select: { type: true, amount: true } } },
+    select: { id: true, jobNumber: true, title: true, status: true, costEstimateSoldPrice: true, vatMode: true, payments: { select: { type: true, amount: true } } },
   });
   if (!job) return { error: "Pick the job to be installed." };
   if (job.status !== "ApprovedBudget") return { error: "Only a job in implementation (Approved Budget) can be sent for installation approval." };
   if (await prisma.installationRequest.findFirst({ where: { jobId: job.id, status: "Pending" }, select: { id: true } })) {
     return { error: "This job already has an installation request waiting for approval." };
   }
-  const checked = checkInput(input, remainingPayment(job.costEstimateSoldPrice, job.payments));
+  const checked = checkInput(input, remainingPayment(job.costEstimateSoldPrice, job.payments, job.vatMode));
   if ("error" in checked) return checked;
   const v = checked.ok;
 
@@ -143,7 +143,7 @@ export async function updateInstallationRequestAction(id: string, input: Request
   }
   const req = await prisma.installationRequest.findUnique({
     where: { id },
-    include: { job: { select: { id: true, jobNumber: true, title: true, status: true, costEstimateSoldPrice: true, payments: { select: { type: true, amount: true } } } } },
+    include: { job: { select: { id: true, jobNumber: true, title: true, status: true, costEstimateSoldPrice: true, vatMode: true, payments: { select: { type: true, amount: true } } } } },
   });
   if (!req || req.submittedById !== user.id) return { error: "Request not found." };
   if (req.status === "Approved") return { error: "An approved request can't be changed." };
@@ -151,7 +151,7 @@ export async function updateInstallationRequestAction(id: string, input: Request
   if (req.status === "Rejected" && (await prisma.installationRequest.findFirst({ where: { jobId: req.jobId, status: "Pending", NOT: { id } }, select: { id: true } }))) {
     return { error: "This job already has another installation request waiting for approval." };
   }
-  const checked = checkInput({ ...input, jobId: req.jobId }, remainingPayment(req.job.costEstimateSoldPrice, req.job.payments));
+  const checked = checkInput({ ...input, jobId: req.jobId }, remainingPayment(req.job.costEstimateSoldPrice, req.job.payments, req.job.vatMode));
   if ("error" in checked) return checked;
   const v = checked.ok;
   const resend = req.status === "Rejected";
@@ -211,7 +211,7 @@ export async function approveInstallationRequestAction(id: string): Promise<{ er
   }
   const req = await prisma.installationRequest.findUnique({
     where: { id },
-    include: { payments: true, submittedBy: { select: { name: true } }, job: { select: { id: true, status: true, costEstimateSoldPrice: true, payments: { select: { type: true, amount: true } } } } },
+    include: { payments: true, submittedBy: { select: { name: true } }, job: { select: { id: true, status: true, costEstimateSoldPrice: true, vatMode: true, payments: { select: { type: true, amount: true } } } } },
   });
   if (!req) return { error: "Request not found." };
   if (req.status !== "Pending") return { error: "Only a waiting request can be approved." };
@@ -239,7 +239,7 @@ export async function approveInstallationRequestAction(id: string): Promise<{ er
   }, { timeout: 20000 });
 
   const total = round2(req.payments.reduce((s, p) => s + toNumber(p.amount), 0));
-  const left = Math.max(0, round2(remainingPayment(req.job.costEstimateSoldPrice, req.job.payments) - total));
+  const left = Math.max(0, round2(remainingPayment(req.job.costEstimateSoldPrice, req.job.payments, req.job.vatMode) - total));
   await logActivity(
     req.jobId,
     `${user.name} approved the installation request.${req.payments.length ? ` ${req.payments.length} payment${req.payments.length === 1 ? "" : "s"} (${fmt(total)}) recorded on the job.` : ""} Remaining balance: ${fmt(left)}.`
