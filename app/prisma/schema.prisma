@@ -1200,3 +1200,15 @@ model CashBookSettings {
   preparedBy  String    @default("")
   updatedAt   DateTime  @updatedAt
 }
+
+/// A phone/PC registered as the office check-in kiosk. Check-ins are only
+/// accepted from a browser holding one of these devices' cookie; the cookie
+/// holds a random token, and only its SHA-256 hash is stored here.
+model PulseKioskDevice {
+  id         String    @id @default(cuid())
+  name       String
+  tokenHash  String    @unique
+  createdBy  String
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+}

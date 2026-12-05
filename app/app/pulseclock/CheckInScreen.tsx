@@ -49,12 +49,15 @@ export function CheckInScreen({
   dayNote,
   shiftLabel,
   lateAfter,
+  kioskName,
 }: {
   employees: CheckInEmployee[];
   stats: { present: number; late: number; onLeave: number; total: number };
   dayNote: string | null;
   shiftLabel: string;
   lateAfter: string;
+  /** The registered office kiosk this device is, or null (check-ins refused). */
+  kioskName: string | null;
 }) {
   const now = useAddisClock();
   const [mode, setMode] = useState<Mode | null>(null);
@@ -74,7 +77,13 @@ export function CheckInScreen({
 
       {dayNote && <p className="pc-error" style={{ textAlign: "center", marginTop: -18, marginBottom: 18 }}>{dayNote}</p>}
 
-      <div className="pc-actions">
+      {!kioskName && (
+        <div className="pc-notkiosk" role="status">
+          <b>This device isn&apos;t the office kiosk.</b> Check in and out on the office phone. Reports are in Admin.
+        </div>
+      )}
+
+      <div className="pc-actions" hidden={!kioskName}>
         <button type="button" className="pc-action pc-in" onClick={() => setMode("check-in")}>
           <span className="pc-aicon" aria-hidden>→</span>
           <span>
