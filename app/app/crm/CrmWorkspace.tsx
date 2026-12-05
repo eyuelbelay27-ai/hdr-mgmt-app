@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, ShieldAlert } from "lucide-react";
 import { LeadCard, type LeadCardHandlers } from "./LeadCard";
 import { AddLeadForm } from "./AddLeadForm";
+import { ExportLeadsPanel } from "./ExportLeadsPanel";
 import { LeadFilters } from "./LeadFilters";
 import { PeriodSummaryBar } from "./PeriodSummaryBar";
 import { CrmSettingsPanel } from "./CrmSettingsPanel";
@@ -170,6 +171,8 @@ export function CrmWorkspace({
               </span>
             </div>
           )}
+
+          {isAdmin && <ExportLeadsPanel />}
 
           {isAdmin &&
             (addOpen ? (
