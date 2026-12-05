@@ -26,7 +26,7 @@ import {
 } from "@/lib/pulseclock/reports";
 import Link from "next/link";
 import { AppNav } from "../AppNav";
-import { currentKiosk } from "@/lib/pulseclock/kiosk";
+import { currentKiosk, listKiosks } from "@/lib/pulseclock/kiosk";
 import { AdminGuard } from "./AdminGuard";
 import { CheckInScreen } from "./CheckInScreen";
 import { AdminLogin } from "./AdminLogin";
@@ -271,7 +271,7 @@ export default async function PulseClockPage({
         />
       );
     } else {
-      const devices = await prisma.pulseKioskDevice.findMany({ orderBy: { createdAt: "asc" } });
+      const devices = await listKiosks();
       panel = (
         <SettingsPanel
           kioskDevices={devices.map((d) => ({

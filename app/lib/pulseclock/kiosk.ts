@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { withMigrations } from "@/lib/ensureMigrations";
 
 /**
  * Office kiosk devices. Registering a device (admin PIN required) stores a
@@ -31,7 +32,7 @@ export function clearKioskCookie(): void {
 /** Creates a device row and returns the raw token to put in the cookie. */
 export async function createKioskDevice(name: string, createdBy: string) {
   const token = crypto.randomBytes(32).toString("base64url");
-  const device = await prisma.pulseKioskDevice.create({ data: { name, createdBy, tokenHash: hash(token) } });
+  const device = await withMigrations(() => prisma.pulseKioskDevice.create({ data: { name, createdBy, tokenHash: hash(token) } }));
   return { device, token };
 }
 
@@ -39,7 +40,7 @@ export async function createKioskDevice(name: string, createdBy: string) {
 export async function currentKiosk() {
   const token = cookies().get(KIOSK_COOKIE)?.value;
   if (!token || token.length > 200) return null;
-  return prisma.pulseKioskDevice.findUnique({ where: { tokenHash: hash(token) } });
+  return withMigrations(() => prisma.pulseKioskDevice.findUnique({ where: { tokenHash: hash(token) } }));
 }
 
 /** Marks the device as used and renews its cookie (actions only). */
@@ -47,4 +48,9 @@ export async function touchKiosk(id: string): Promise<void> {
   const token = cookies().get(KIOSK_COOKIE)?.value;
   if (token) setKioskCookie(token);
   await prisma.pulseKioskDevice.update({ where: { id }, data: { lastSeenAt: new Date() } }).catch(() => undefined);
+}
+
+/** Every registered kiosk, oldest first. */
+export function listKiosks() {
+  return withMigrations(() => prisma.pulseKioskDevice.findMany({ orderBy: { createdAt: "asc" } }));
 }
