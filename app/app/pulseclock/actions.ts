@@ -4,7 +4,8 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireCurrentUser } from "@/lib/current-user";
+import { getCurrentUser, requireCurrentUser } from "@/lib/current-user";
+import { clearKioskCookie, createKioskDevice, currentKiosk, setKioskCookie, touchKiosk } from "@/lib/pulseclock/kiosk";
 import { can, requirePage, PermissionError } from "@/lib/permissions";
 import { saveUpload, getUploadedFile, deleteUpload } from "@/lib/storage";
 import { isMatch, isValidDescriptor, similarity } from "@/lib/pulseclock/faceMatch";
@@ -23,7 +24,8 @@ import {
 /**
  * PulseClock — standalone attendance. Nothing here touches any other
  * module's tables; the User table only identifies who is using the app.
- *   - Check-in/out: any logged-in user with the "pulseclock" page.
+ *   - Check-in/out: only from a registered office kiosk device (no app
+ *     login needed there); any other browser is refused.
  *   - Admin side: additionally needs the module's own PIN (signed cookie).
  *   - Setting a first PIN / resetting a forgotten one: app admins only
  *     (manageUsers), so the PIN can't be claimed by whoever gets there first.
@@ -82,7 +84,13 @@ export interface CaptureResult extends PulseState {
  */
 export async function pulseCaptureAction(formData: FormData): Promise<CaptureResult> {
   return guard(async () => {
-    const user = await requireUse();
+    // Punches are accepted only from the registered office kiosk, so a
+    // shared password can't be used to check in from a personal phone.
+    const kiosk = await currentKiosk();
+    if (!kiosk) return { error: "This device isn't the office kiosk. Check in on the office phone." };
+    const appUser = await getCurrentUser();
+    const user = { name: appUser ? `${appUser.name} (kiosk: ${kiosk.name})` : `Kiosk: ${kiosk.name}` };
+    await touchKiosk(kiosk.id);
     const employeeId = String(formData.get("employeeId") ?? "");
     const action = String(formData.get("action") ?? "");
     if (action !== "check-in" && action !== "check-out") return { error: "Unknown action." };
@@ -160,6 +168,38 @@ export async function pulseCaptureAction(formData: FormData): Promise<CaptureRes
     await audit(user.name, "Checked out", `${employee.name} at ${addisTimeLabel(now)}${matchNote}`);
     revalidatePath("/pulseclock");
     return { error: null, outcome: "checkedOut", at: now.toISOString() };
+  });
+}
+
+// -----------------------------------------------------------------------
+// Office kiosk devices
+// -----------------------------------------------------------------------
+
+/** Makes this browser the office kiosk (admin PIN session required). */
+export async function registerKioskAction(_prev: PulseState, formData: FormData): Promise<PulseState> {
+  return guard(async () => {
+    const user = await requireAdmin();
+    const name = String(formData.get("name") ?? "").trim().slice(0, 60) || "Office phone";
+    const existing = await currentKiosk();
+    if (existing) return { error: `This device is already registered as "${existing.name}".` };
+    const { token } = await createKioskDevice(name, user.name);
+    setKioskCookie(token);
+    await audit(user.name, "Kiosk registered", `"${name}" can now take check-ins without a login`);
+    return done(`This device is now the office kiosk ("${name}").`);
+  });
+}
+
+/** Removes a kiosk device; it can no longer take check-ins. */
+export async function removeKioskAction(id: string): Promise<PulseState> {
+  return guard(async () => {
+    const user = await requireAdmin();
+    const device = await prisma.pulseKioskDevice.findUnique({ where: { id } });
+    if (!device) return { error: "Device not found." };
+    const mine = await currentKiosk();
+    await prisma.pulseKioskDevice.delete({ where: { id } });
+    if (mine?.id === id) clearKioskCookie();
+    await audit(user.name, "Kiosk removed", `"${device.name}" can no longer take check-ins`);
+    return done(`"${device.name}" was removed.`);
   });
 }
 

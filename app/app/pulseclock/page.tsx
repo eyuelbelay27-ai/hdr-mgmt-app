@@ -26,6 +26,7 @@ import {
 } from "@/lib/pulseclock/reports";
 import Link from "next/link";
 import { AppNav } from "../AppNav";
+import { currentKiosk } from "@/lib/pulseclock/kiosk";
 import { AdminGuard } from "./AdminGuard";
 import { CheckInScreen } from "./CheckInScreen";
 import { AdminLogin } from "./AdminLogin";
@@ -66,9 +67,12 @@ export default async function PulseClockPage({
   searchParams: { view?: string; tab?: string; month?: string; date?: string; log?: string; emp?: string };
 }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  const view = searchParams.view === "admin" ? "admin" : "checkin";
+  // A registered office kiosk opens check-in without an app login.
+  const kiosk = await currentKiosk();
+  if (!user && !(kiosk && view === "checkin")) redirect("/login");
 
-  if (!canSeePage(user, "pulseclock")) {
+  if (user && !kiosk && !canSeePage(user, "pulseclock")) {
     return (
       <div className="app-shell">
         <AppNav user={user} activePage="pulseclock" />
@@ -80,7 +84,6 @@ export default async function PulseClockPage({
     );
   }
 
-  const view = searchParams.view === "admin" ? "admin" : "checkin";
   const settings = await getPulseSettings();
   const rules = {
     shiftStartMin: settings.shiftStartMin,
@@ -89,7 +92,7 @@ export default async function PulseClockPage({
     workDays: settings.workDays,
   };
   const today = addisWorkDate();
-  const isAdmin = view === "admin" && hasAdminSession(user.id);
+  const isAdmin = !!user && view === "admin" && hasAdminSession(user.id);
 
   const top = (
     <div className="pc-top">
@@ -139,10 +142,11 @@ export default async function PulseClockPage({
         dayNote={holiday ? `Today is a holiday: ${holiday.reason}` : workDay ? null : "Today isn't a working day."}
         shiftLabel={`${minutesLabel(rules.shiftStartMin)} – ${minutesLabel(rules.shiftEndMin)}`}
         lateAfter={minutesLabel(rules.shiftStartMin + rules.graceMin)}
+        kioskName={kiosk?.name ?? null}
       />
     );
   } else if (!isAdmin) {
-    body = <AdminLogin pinSet={settings.pinSet} isAppAdmin={can(user, "manageUsers")} />;
+    body = <AdminLogin pinSet={settings.pinSet} isAppAdmin={!!user && can(user, "manageUsers")} />;
   } else {
     const tab = TABS.find((t) => t.key === searchParams.tab)?.key ?? "overview";
     let panel: React.ReactNode;
@@ -267,8 +271,17 @@ export default async function PulseClockPage({
         />
       );
     } else {
+      const devices = await prisma.pulseKioskDevice.findMany({ orderBy: { createdAt: "asc" } });
       panel = (
         <SettingsPanel
+          kioskDevices={devices.map((d) => ({
+            id: d.id,
+            name: d.name,
+            createdBy: d.createdBy,
+            created: ethiopianDateLabel(addisWorkDate(d.createdAt)),
+            lastUsed: d.lastSeenAt ? `${ethiopianDateLabel(addisWorkDate(d.lastSeenAt))} · ${addisTimeLabel(d.lastSeenAt)}` : null,
+            thisDevice: kiosk?.id === d.id,
+          }))}
           shiftStart={`${String(Math.floor(rules.shiftStartMin / 60)).padStart(2, "0")}:${String(rules.shiftStartMin % 60).padStart(2, "0")}`}
           shiftEnd={`${String(Math.floor(rules.shiftEndMin / 60)).padStart(2, "0")}:${String(rules.shiftEndMin % 60).padStart(2, "0")}`}
           grace={rules.graceMin}
@@ -296,6 +309,18 @@ export default async function PulseClockPage({
         <section className="pc-content">{panel}</section>
       </div>
       </AdminGuard>
+    );
+  }
+
+  // Kiosk without a login: just the check-in screen, no app menu.
+  if (!user) {
+    return (
+      <main className="app-main pc-kiosk-only">
+        <div className="pc">
+          {top}
+          {body}
+        </div>
+      </main>
     );
   }
 

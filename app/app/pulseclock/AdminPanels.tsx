@@ -16,6 +16,8 @@ import {
   lockAdminAction,
   resetFaceAction,
   saveRulesAction,
+  registerKioskAction,
+  removeKioskAction,
   setAdminPinAction,
   setEmployeeActiveAction,
   type PulseState,
@@ -697,16 +699,82 @@ export function AuditPanel({ entries }: { entries: { id: string; actor: string; 
 // Settings
 // ---------------------------------------------------------------------------
 
+export interface KioskDeviceItem {
+  id: string;
+  name: string;
+  createdBy: string;
+  created: string;
+  lastUsed: string | null;
+  thisDevice: boolean;
+}
+
+/** Register this browser as the office kiosk, and list/remove kiosks. */
+function KioskPanel({ devices }: { devices: KioskDeviceItem[] }) {
+  const [regState, regAction] = useFormState(registerKioskAction, INITIAL);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [removeMsg, setRemoveMsg] = useState<PulseState | null>(null);
+  const thisIsKiosk = devices.some((d) => d.thisDevice);
+  return (
+    <div className="pc-panel">
+      <div className="pc-panelhead">
+        <div>
+          <h2>Office kiosk</h2>
+          <p>Check-ins work only on a registered device. It opens the check-in screen without a username or password; other phones can&apos;t check in.</p>
+        </div>
+      </div>
+      <div className="pc-kiosk-list">
+        {devices.length === 0 && <p className="pc-sub" style={{ margin: 0 }}>No kiosk yet. Until one is registered, nobody can check in.</p>}
+        {devices.map((d) => (
+          <div key={d.id} className="pc-kiosk-row">
+            <span>
+              <b>{d.name}</b> {d.thisDevice && <span className="pc-pill pc-good">This device</span>}
+              <small className="pc-sub">Registered {d.created} by {d.createdBy}{d.lastUsed ? ` · last check-in ${d.lastUsed}` : " · not used yet"}</small>
+            </span>
+            <button
+              type="button"
+              className="pc-button pc-danger"
+              disabled={removing === d.id}
+              onClick={async () => {
+                if (!confirm(`Remove "${d.name}"? It will no longer take check-ins.`)) return;
+                setRemoving(d.id);
+                setRemoveMsg(await removeKioskAction(d.id));
+                setRemoving(null);
+              }}
+            >
+              {removing === d.id ? "Removing…" : "Remove"}
+            </button>
+          </div>
+        ))}
+      </div>
+      {removeMsg && <Feedback state={removeMsg} />}
+      {thisIsKiosk ? (
+        <p className="pc-sub" style={{ marginTop: 12 }}>This device is the office kiosk.</p>
+      ) : (
+        <form action={regAction} className="pc-stack" style={{ marginTop: 12 }}>
+          <label className="pc-field">
+            Device name
+            <input name="name" defaultValue="Office phone" maxLength={60} required />
+          </label>
+          <Feedback state={regState} />
+          <Submit>Make this device the office kiosk</Submit>
+        </form>
+      )}
+    </div>
+  );
+}
+
 export function SettingsPanel({
   shiftStart,
   shiftEnd,
   grace,
   workDays,
+  kioskDevices,
 }: {
   shiftStart: string;
   shiftEnd: string;
   grace: number;
   workDays: number[];
+  kioskDevices: KioskDeviceItem[];
 }) {
   const [rulesState, rulesAction] = useFormState(saveRulesAction, INITIAL);
   const [pinState, pinAction] = useFormState(setAdminPinAction, INITIAL);
@@ -748,6 +816,7 @@ export function SettingsPanel({
           </form>
         </div>
         <div className="pc-stack">
+          <KioskPanel devices={kioskDevices} />
           <div className="pc-panel">
             <div className="pc-panelhead"><div><h2>Change admin PIN</h2><p>Everyone using the admin side needs the new PIN.</p></div></div>
             <form action={pinAction} className="pc-stack">

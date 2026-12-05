@@ -12,8 +12,14 @@ const PUBLIC_PATHS = ["/login"];
 export default auth((req) => {
   const { pathname } = req.nextUrl;
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
+  // The registered office kiosk opens PulseClock check-in without an app
+  // login. Here we only see that the cookie exists; the page and the
+  // check-in action verify it against the database. /human/ holds the
+  // face-recognition model files that page loads.
+  const kioskPage = pathname === "/pulseclock" && req.cookies.has("pulse_kiosk");
+  const faceModels = pathname.startsWith("/human/");
 
-  if (!req.auth && !isPublic) {
+  if (!req.auth && !isPublic && !kioskPage && !faceModels) {
     const loginUrl = new URL("/login", req.nextUrl.origin);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
