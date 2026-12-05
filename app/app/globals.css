@@ -2482,3 +2482,11 @@ button.tab {
 .vat-radio span { display: block; text-align: center; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-control); font-weight: 600; background: var(--surface); }
 .vat-radio input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
 .vat-radio input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* CRM: export leads as PDF */
+.crm-export { padding: 14px; display: grid; gap: 12px; }
+.crm-export-head { display: grid; gap: 2px; }
+.crm-export-mode { max-width: 360px; }
+.crm-export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.crm-export-grid label { display: grid; gap: 4px; align-content: start; }
+.crm-export-grid .label { margin: 0; }
