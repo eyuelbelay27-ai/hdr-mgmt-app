@@ -1,3 +1,33 @@
 {
-  "extends": ["next/core-web-vitals", "next/typescript"]
+  "extends": ["next/core-web-vitals", "next/typescript"],
+  "overrides": [
+    {
+      "files": ["lib/mcp/tools/**/*.ts"],
+      "rules": {
+        "@typescript-eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "@prisma/client", "allowTypeImports": true, "message": "MCP tools may only use the read-only db they are given (types are fine)." },
+              { "name": "@/lib/prisma", "message": "MCP tools are read-only: use the db handle passed to run()." },
+              { "name": "@/lib/storage", "message": "MCP tools can't touch files." },
+              { "name": "@/lib/current-user", "message": "MCP tools get the user from the token." },
+              { "name": "@/lib/mcp/server", "message": "Tools can't reach the gateway." },
+              { "name": "@/lib/mcp/readonlyDb", "allowTypeImports": true, "message": "Use the db handle passed to run()." },
+              { "name": "@/lib/workshop/store", "allowTypeImports": true, "message": "Read the workshop store through the db handle." },
+              { "name": "@/lib/pulseclock/settings", "message": "Read PulseClock settings through the db handle." },
+              { "name": "@/lib/pulseclock/reports", "message": "Uses the normal client; query through the db handle." },
+              { "name": "@/lib/calc/inventory", "message": "Uses the normal client; query through the db handle." },
+              { "name": "@/lib/seed-data", "message": "Not allowed in MCP tools." }
+            ],
+            "patterns": [
+              { "group": ["**/actions", "**/*Actions", "**/actions.ts", "**/*Actions.ts"], "message": "Server actions write data; MCP tools are read-only." },
+              { "group": ["child_process", "fs", "fs/*", "node:*", "net", "http", "https"], "message": "MCP tools can't use system I/O." }
+            ]
+          }
+        ],
+        "no-restricted-globals": ["error", "fetch", "eval"]
+      }
+    }
+  ]
 }
