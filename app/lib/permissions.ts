@@ -57,6 +57,7 @@ export const ACTION_KEYS = [
   { key: "requestInstallation", label: "Installation Approval: request approval (with the remaining payments) before a sign goes out for installation" },
   { key: "approveInstallation", label: "Installation Approval: see every request, approve or reject (payments are recorded on approval)" },
   { key: "editSchedule", label: "Workshop Schedule: add, move and delete jobs, change working days (without it the schedule is view-only)" },
+  { key: "manageAiTokens", label: "AI agent tokens: create and revoke read-only tokens for the Hadar ERP MCP connection" },
 ] as const;
 
 export type ActionKey = (typeof ACTION_KEYS)[number]["key"];

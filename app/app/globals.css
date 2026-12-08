@@ -2499,3 +2499,16 @@ button.tab {
 .pc-kiosk-row:first-child { border-top: 0; }
 .pc-kiosk-row > span { display: grid; gap: 2px; min-width: 0; }
 .pc-actions[hidden] { display: none; }
+
+/* Users: AI agent tokens (MCP) */
+.ai-tokens { margin-top: 20px; padding: 16px; display: grid; gap: 12px; }
+.ai-head { display: flex; gap: 10px; align-items: flex-start; }
+.ai-head h2 { margin: 0 0 2px; font-size: 17px; }
+.ai-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex-shrink: 0; }
+.ai-form, .ai-created { display: grid; gap: 10px; max-width: 560px; }
+.ai-form label, .ai-created label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.ai-check { display: flex !important; align-items: center; gap: 8px; font-weight: 500 !important; }
+.ai-created { padding: 12px; border-radius: 12px; background: var(--success-soft); }
+.ai-copy { display: flex; gap: 8px; align-items: center; }
+.ai-copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
+.ai-calls { margin: 8px 0 0; padding-left: 18px; font-size: 13px; display: grid; gap: 3px; }

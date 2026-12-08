@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { can, canSeePage } from "@/lib/permissions";
 import { AppNav } from "../AppNav";
 import { CreateUserForm } from "./CreateUserForm";
+import { headers } from "next/headers";
+import { AiTokensPanel } from "./AiTokensPanel";
+import { withMigrations } from "@/lib/ensureMigrations";
 import { setUserActiveAction } from "./actions";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -30,6 +33,20 @@ export default async function UsersPage() {
 
   const users = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
   const canManage = can(user, "manageUsers");
+  // The token tables (and the Admin's "manageAiTokens" permission) come from
+  // a migration the host doesn't run on deploy; apply it on first visit.
+  if (canManage) await withMigrations(() => prisma.mcpToken.count());
+  const fresh = canManage ? await prisma.user.findUnique({ where: { id: user.id } }) : null;
+  const canAi = can(fresh ?? user, "manageAiTokens");
+  const fmt = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Addis_Ababa" });
+  const [aiTokens, aiCalls] = canAi
+    ? await Promise.all([
+        prisma.mcpToken.findMany({ orderBy: { createdAt: "desc" }, include: { user: { select: { name: true } } } }),
+        prisma.mcpCallLog.findMany({ orderBy: { createdAt: "desc" }, take: 40, include: { token: { select: { name: true } } } }),
+      ])
+    : [[], []];
+  const h = headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 
   return (
     <div className="app-shell">
@@ -74,6 +91,25 @@ export default async function UsersPage() {
           </tbody>
         </table>
         </div>
+
+        {canAi && (
+          <AiTokensPanel
+            origin={origin}
+            users={users.filter((u) => u.active).map((u) => ({ id: u.id, name: u.name }))}
+            tokens={aiTokens.map((t) => ({
+              id: t.id,
+              name: t.name,
+              userName: t.user.name,
+              allowAttendance: t.allowAttendance,
+              created: fmt(t.createdAt),
+              createdBy: t.createdBy,
+              expires: fmt(t.expiresAt),
+              lastUsed: t.lastUsedAt ? fmt(t.lastUsedAt) : null,
+              status: t.revokedAt ? "Revoked" : t.expiresAt < new Date() ? "Expired" : "Active",
+            }))}
+            calls={aiCalls.map((c) => ({ id: c.id, when: fmt(c.createdAt), token: c.token.name, tool: c.tool, ok: c.ok, note: c.note }))}
+          />
+        )}
 
         {canManage && (
           <p className="label" style={{ marginTop: 16 }}>

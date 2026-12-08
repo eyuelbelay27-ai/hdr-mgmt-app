@@ -128,6 +128,7 @@ model User {
   installationRequests InstallationRequest[]  @relation("InstallationSubmittedBy")
   crmLeads             CrmLead[]              @relation("CrmLeadAssignedTo")
   crmWeeklyReports     CrmWeeklyReport[]      @relation("CrmReportRep")
+  mcpTokens            McpToken[]             @relation("McpTokenUser")
 }
 
 // -----------------------------------------------------------------------
@@ -1211,4 +1212,37 @@ model PulseKioskDevice {
   createdBy  String
   createdAt  DateTime  @default(now())
   lastSeenAt DateTime?
+}
+
+/// A token an AI agent uses to read the app through the MCP endpoint
+/// (/api/mcp). Always tied to one user and limited to what that user can
+/// see; the endpoint is read-only. Only the token's SHA-256 hash is stored.
+model McpToken {
+  id              String       @id @default(cuid())
+  name            String
+  tokenHash       String       @unique
+  user            User         @relation("McpTokenUser", fields: [userId], references: [id], onDelete: Cascade)
+  userId          String
+  allowAttendance Boolean      @default(false)
+  expiresAt       DateTime
+  revokedAt       DateTime?
+  createdBy       String
+  createdAt       DateTime     @default(now())
+  lastUsedAt      DateTime?
+  calls           McpCallLog[]
+}
+
+/// One line per MCP tool call, for the Users page log.
+model McpCallLog {
+  id        String   @id @default(cuid())
+  token     McpToken @relation(fields: [tokenId], references: [id], onDelete: Cascade)
+  tokenId   String
+  tool      String
+  args      String
+  ok        Boolean
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([tokenId, createdAt])
+  @@index([createdAt])
 }
