@@ -4,6 +4,7 @@ import { runReadOnly, ReadOnlyViolation } from "./readonlyDb";
 import { hashToken, TOKEN_PREFIX } from "./tokens";
 import { TOOLS } from "./tools";
 import { ToolInputError } from "./tools/types";
+import type { Attach } from "./fileReader";
 
 /**
  * MCP endpoint (Streamable HTTP, JSON responses, stateless). The gateway is
@@ -11,10 +12,11 @@ import { ToolInputError } from "./tools/types";
  * and it never runs tool code with write access: every tool runs through
  * runReadOnly().
  */
-const SERVER_INFO = { name: "hadar-erp", title: "Hadar ERP (read-only)", version: "1.0.0" };
+const SERVER_INFO = { name: "hadar-erp", title: "Hadar ERP (read-only)", version: "1.1.0" };
+const VERSION_HEADER = { "X-Hadar-Mcp": SERVER_INFO.version };
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS =
-  "Read-only access to the Hadar Advertising management app (jobs, payments, CRM, P&L, Cash Book, attendance, inventory, purchase orders, workshop schedule, payroll). Amounts are in Ethiopian Birr (ETB). Dates are given in both Gregorian and Ethiopian calendars; Ethiopian months are YYYY-MM (2019-03 = Hidar 2019). Nothing can be created, changed or deleted through this connection.";
+  "Read-only access to the Hadar Advertising management app (jobs, payments, CRM, P&L, Cash Book, attendance, inventory, purchase orders, workshop schedule, payroll) and the receipts, cheque photos and PDFs attached to them (list_files, get_file). Amounts are in Ethiopian Birr (ETB). Dates are given in both Gregorian and Ethiopian calendars; Ethiopian months are YYYY-MM (2019-03 = Hidar 2019). Nothing can be created, changed or deleted through this connection.";
 
 // simple per-token rate limit: 120 calls / minute
 const hits = new Map<string, number[]>();
@@ -29,7 +31,7 @@ function rateLimited(id: string): boolean {
 type Json = Record<string, unknown>;
 const ok = (id: unknown, result: unknown) => ({ jsonrpc: "2.0", id, result });
 const err = (id: unknown, code: number, message: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...VERSION_HEADER } });
 
 async function authenticate(token: string | null) {
   if (!token || !token.startsWith(TOKEN_PREFIX) || token.length > 200) return null;
@@ -46,7 +48,7 @@ export async function handleMcp(req: Request, pathToken: string | null): Promise
   if (!t) {
     return new Response(JSON.stringify(err(null, -32001, "Invalid, expired or revoked token.")), {
       status: 401,
-      headers: { "Content-Type": "application/json", "WWW-Authenticate": 'Bearer realm="hadar-erp"' },
+      headers: { "Content-Type": "application/json", "WWW-Authenticate": 'Bearer realm="hadar-erp"', ...VERSION_HEADER },
     });
   }
   if (rateLimited(t.id)) return json(err(null, -32002, "Too many requests. Wait a minute."), 429);
@@ -105,6 +107,15 @@ async function handleMessage(m: Json, t: TokenRow): Promise<unknown> {
     if (denied) { await log(false, denied); return ok(id, { content: [{ type: "text", text: denied }], isError: true }); }
     try {
       const result = await runReadOnly((db) => tool.run({ db, user: t.user, allowAttendance: t.allowAttendance }, args));
+      // A file result: read the stored file now (the read-only transaction is
+      // over) and return it as images/text the agent can look at.
+      if (result && typeof result === "object" && "__attach" in result) {
+        const { __attach, ...meta } = result as { __attach: Attach } & Record<string, unknown>;
+        const { buildFileContent } = await import("./fileReader");
+        const blocks = await buildFileContent(__attach);
+        await log(true);
+        return ok(id, { content: [{ type: "text", text: JSON.stringify(meta) }, ...blocks], structuredContent: meta });
+      }
       await log(true);
       return ok(id, { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result });
     } catch (e) {

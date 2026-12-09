@@ -1,7 +1,7 @@
-import { writeFile, mkdir, unlink } from "fs/promises";
+import { writeFile, mkdir, unlink, readFile, stat } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
-import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 
 /**
  * File storage abstraction (Section 2 / 10 / 11 of the handoff brief).
@@ -124,4 +124,43 @@ export function isStoredUploadUrl(url: unknown): url is string {
   if (typeof url !== "string" || url.length > 1000) return false;
   if (s3Client) return url.startsWith(`${S3_PUBLIC_URL_BASE}/uploads/`);
   return url.startsWith("/uploads/");
+}
+
+/**
+ * Reads a stored upload's bytes (used by the read-only AI agent connection to
+ * show receipts). Only urls this app stored are accepted; `maxBytes` guards
+ * memory. Returns null when the file is missing or too large.
+ */
+export async function readStoredUpload(url: string, maxBytes: number): Promise<{ bytes: Buffer; size: number } | null> {
+  if (!isStoredUploadUrl(url)) return null;
+  if (s3Client) {
+    const prefix = `${S3_PUBLIC_URL_BASE}/`;
+    const key = url.slice(prefix.length);
+    if (!key.startsWith("uploads/") || key.includes("..")) return null;
+    try {
+      const res = await s3Client.send(new GetObjectCommand({ Bucket: S3_BUCKET, Key: key }));
+      if ((res.ContentLength ?? 0) > maxBytes) return null;
+      const bytes = Buffer.from(await res.Body!.transformToByteArray());
+      return bytes.length > maxBytes ? null : { bytes, size: bytes.length };
+    } catch {
+      // Fall back to the public URL (a public bucket serves the same object).
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(15000) });
+        if (!r.ok) return null;
+        const bytes = Buffer.from(await r.arrayBuffer());
+        return bytes.length > maxBytes ? null : { bytes, size: bytes.length };
+      } catch {
+        return null;
+      }
+    }
+  }
+  const file = path.resolve(LOCAL_UPLOAD_DIR, url.slice("/uploads/".length));
+  if (!file.startsWith(LOCAL_UPLOAD_DIR + path.sep)) return null;
+  try {
+    if ((await stat(file)).size > maxBytes) return null;
+    const bytes = await readFile(file);
+    return { bytes, size: bytes.length };
+  } catch {
+    return null;
+  }
 }

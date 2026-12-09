@@ -11,7 +11,8 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "prebuild": "node scripts/check-mcp-readonly.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -20,14 +21,17 @@
     "@aws-sdk/client-s3": "^3.1123.0",
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/space-grotesk": "5.3.0",
+    "@napi-rs/canvas": "^0.1.65",
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",
     "lucide-react": "^0.469.0",
     "next": "14.2.35",
     "next-auth": "^5.0.0-beta.32",
+    "pdfjs-dist": "^4.10.38",
     "prisma": "^6.19.3",
     "react": "^18",
     "react-dom": "^18",
+    "sharp": "^0.33.5",
     "zod": "^4.5.4"
   },
   "devDependencies": {
