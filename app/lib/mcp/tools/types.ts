@@ -26,3 +26,8 @@ export interface McpTool {
 }
 
 export class ToolInputError extends Error {}
+
+/** A tool that wants the gateway to read a stored file and show it (see lib/mcp/fileReader.ts). */
+export interface FileAttachment {
+  __attach: { url: string; name: string; kind: string | null; firstPage?: number; pages?: number };
+}

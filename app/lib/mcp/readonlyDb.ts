@@ -28,6 +28,7 @@ export const READABLE_MODELS = [
   "pulseEmployee", "pulseAttendance", "pulseLeave", "pulseHoliday", "pulseSettings",
   "inventoryEntry", "material", "purchaseOrder", "workshopStore",
   "payrollEmployee", "payrollEntry", "payrollDeduction", "payrollCommission",
+  "cutFile", "jobComponent", "reconciliationChecklistImage",
 ] as const;
 type Model = (typeof READABLE_MODELS)[number];
 
