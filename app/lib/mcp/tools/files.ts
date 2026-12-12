@@ -230,13 +230,13 @@ export const getFile: McpTool = {
   name: "get_file",
   title: "Open a receipt or attachment",
   description:
-    "Opens one file from list_files by its fileId so you can look at it. Photos are returned as an image. PDFs are returned as their text plus the first pages as images (use firstPage / pages for later pages), so scanned and photographed PDFs work too. Other file types (e.g. design files) can't be viewed.",
+    "Opens one file from list_files by its fileId so you can look at it. Photos are returned as an image. PDFs are returned as their text plus 2 pages as images by default, at most 3 at a time (use firstPage / pages for the rest), so scanned and photographed PDFs work too. Other file types (e.g. design files) can't be viewed.",
   inputSchema: {
     type: "object",
     properties: {
       fileId: { type: "string", description: "An id from list_files, like payment:abc123." },
       firstPage: { type: "integer", minimum: 1, description: "PDF only: first page to show (default 1)." },
-      pages: { type: "integer", minimum: 1, maximum: 5, description: "PDF only: how many pages (default 3, max 5)." },
+      pages: { type: "integer", minimum: 1, maximum: 3, description: "PDF only: how many pages (default 2, max 3). Use 1 for large scanned PDFs." },
     },
     required: ["fileId"],
     additionalProperties: false,
@@ -254,7 +254,7 @@ export const getFile: McpTool = {
       fileName: f.name,
       viewAs: viewable(f.kind, f.name),
       // The gateway reads the file and replaces this with image/text content.
-      __attach: { url: f.url, name: f.name ?? "file", kind: f.kind, firstPage: int(args, "firstPage", 1, 1, 10000), pages: int(args, "pages", 3, 1, 5) },
+      __attach: { url: f.url, name: f.name ?? "file", kind: f.kind, firstPage: int(args, "firstPage", 1, 1, 10000), pages: int(args, "pages", 2, 1, 3) },
     };
   },
 };
