@@ -8,9 +8,6 @@ const nextConfig = {
   // build speed for staying inside the container's memory limit.
   experimental: {
     cpus: 1,
-    // Native/WASM-heavy packages used by the AI agent file viewer: load them
-    // from node_modules at runtime instead of bundling them.
-    serverComponentsExternalPackages: ["sharp", "pdfjs-dist", "@napi-rs/canvas"],
   },
   // Type-checking and linting run as their own memory-heavy pass on top of
   // the webpack compile, and are what actually pushed the production

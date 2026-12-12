@@ -12,7 +12,7 @@ import type { Attach } from "./fileReader";
  * and it never runs tool code with write access: every tool runs through
  * runReadOnly().
  */
-const SERVER_INFO = { name: "hadar-erp", title: "Hadar ERP (read-only)", version: "1.1.0" };
+const SERVER_INFO = { name: "hadar-erp", title: "Hadar ERP (read-only)", version: "1.1.1" };
 const VERSION_HEADER = { "X-Hadar-Mcp": SERVER_INFO.version };
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS =
