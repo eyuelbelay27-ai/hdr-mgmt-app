@@ -39,6 +39,7 @@ const SOURCES: Source[] = [
   { type: "signart", label: "Sign art", denied: jobsAndTab("tab_design"), job: true },
   { type: "po", label: "Purchase order receipt", denied: (u) => (canSeeTab(u, "dash_purchaseOrders") ? null : "needs Purchase Orders"), job: false },
   { type: "pnl", label: "P&L entry receipt", denied: (u) => (canSeePage(u, "pnl") ? null : "needs P&L"), job: false },
+  { type: "canvas", label: "Canvas expense receipt", denied: (u) => (canSeePage(u, "canvas") ? null : "needs Canvas"), job: false },
   { type: "payroll", label: "Payroll proof", denied: (u) => (canSeePage(u, "payroll") ? null : "needs Payroll"), job: false },
 ];
 const TYPES = SOURCES.map((s) => s.type);
@@ -82,7 +83,7 @@ export const listFiles: McpTool = {
   name: "list_files",
   title: "List receipts and attachments",
   description:
-    "Lists receipts and other attached files (newest first): payment receipts, expense receipts, installation receipts and withholding slips, budget cheque photos, reconciliation checklist photos, purchase order receipts, P&L receipts, payroll proofs, sign art and cut files. Each has a fileId to open with get_file. Filter by job number, kind of file, or a date range. Only kinds the user is allowed to see are included.",
+    "Lists receipts and other attached files (newest first): payment receipts, expense receipts, installation receipts and withholding slips, budget cheque photos, reconciliation checklist photos, purchase order receipts, P&L receipts, payroll proofs, Canvas expense receipts, sign art and cut files. Each has a fileId to open with get_file. Filter by job number, kind of file, or a date range. Only kinds the user is allowed to see are included.",
   inputSchema: {
     type: "object",
     properties: {
@@ -158,6 +159,10 @@ export const listFiles: McpTool = {
       for (const e of await db.pnlEntry.findMany({ where: { receiptUrl: { not: null }, ...range("date") }, orderBy: { date: "desc" }, take }))
         rows.push(row({ id: e.id, type: "pnl", name: e.receiptName, kind: e.receiptKind, about: e.note, amount: n(e.amount), date: e.date }));
     }
+    if (want("canvas")) {
+      for (const e of await db.canvasExpense.findMany({ where: { ...range("date") }, orderBy: { date: "desc" }, take, include: { project: { select: { name: true } } } }))
+        rows.push(row({ id: e.id, type: "canvas", name: e.receiptName, kind: e.receiptKind, about: `${e.project.name}: ${e.description} (${e.category})`, amount: n(e.amount), date: e.date }));
+    }
     if (want("payroll")) {
       for (const e of await db.payrollEntry.findMany({ where: { receiptUrl: { not: null }, ...range("createdAt") }, orderBy: { createdAt: "desc" }, take, include: { employee: { select: { name: true } } } }))
         rows.push(row({ id: e.id, type: "payroll", name: e.receiptName, kind: e.receiptKind, about: `${e.employee.name}, payroll ${e.year}-${String(e.month).padStart(2, "0")}`, date: e.createdAt }));
@@ -217,6 +222,10 @@ async function find(db: ReadDb, user: ToolUser, fileId: string): Promise<(Found 
     case "pnl": {
       const e = await db.pnlEntry.findUnique({ where: { id } });
       return e ? done(e.receiptUrl, e.receiptName, e.receiptKind, `${s.label}: ${e.note}, ${n(e.amount)} ETB`) : null;
+    }
+    case "canvas": {
+      const e = await db.canvasExpense.findUnique({ where: { id }, include: { project: { select: { name: true } } } });
+      return e ? done(e.receiptUrl, e.receiptName, e.receiptKind, `${s.label}, ${e.project.name}: ${e.description}, ${n(e.amount)} ETB`) : null;
     }
     case "payroll": {
       const e = await db.payrollEntry.findUnique({ where: { id }, include: { employee: { select: { name: true } } } });

@@ -29,6 +29,7 @@ export const READABLE_MODELS = [
   "inventoryEntry", "material", "purchaseOrder", "workshopStore",
   "payrollEmployee", "payrollEntry", "payrollDeduction", "payrollCommission",
   "cutFile", "jobComponent", "reconciliationChecklistImage",
+  "canvasProject", "canvasBudget", "canvasExpense",
 ] as const;
 type Model = (typeof READABLE_MODELS)[number];
 

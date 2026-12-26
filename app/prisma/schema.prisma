@@ -1246,3 +1246,67 @@ model McpCallLog {
   @@index([tokenId, createdAt])
   @@index([createdAt])
 }
+
+// ---------- Canvas (interior design project expenses) ----------
+enum CanvasProjectStatus {
+  Active
+  Completed
+}
+
+enum CanvasCategory {
+  Labor
+  Materials
+  Transport
+  Furniture
+  Other
+}
+
+model CanvasProject {
+  id        String              @id @default(cuid())
+  name      String
+  client    String?
+  location  String?
+  startDate DateTime?           @db.Date
+  status    CanvasProjectStatus @default(Active)
+  notes     String?
+  createdBy String
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  budgets  CanvasBudget[]
+  expenses CanvasExpense[]
+}
+
+/// What was planned to be spent on one category of a project (0 = no budget set).
+model CanvasBudget {
+  id        String         @id @default(cuid())
+  project   CanvasProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  category  CanvasCategory
+  amount    Decimal        @default(0) @db.Decimal(14, 2)
+
+  @@unique([projectId, category])
+}
+
+model CanvasExpense {
+  id          String         @id @default(cuid())
+  project     CanvasProject  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId   String
+  category    CanvasCategory
+  description String
+  amount      Decimal        @db.Decimal(14, 2)
+  date        DateTime       @db.Date
+  /// The receipt shows VAT (a fiscal/VAT receipt).
+  vatReceipt  Boolean        @default(false)
+  /// A receipt photo or PDF is required on every expense.
+  receiptName String
+  receiptUrl  String
+  receiptKind String
+  /// The fields were pre-filled by AI reading the receipt (and then confirmed by a person).
+  aiFilled    Boolean        @default(false)
+  createdBy   String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([projectId, date])
+}

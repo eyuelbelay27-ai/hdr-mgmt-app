@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 const dir = join(process.cwd(), "lib", "mcp", "tools");
 const bannedImports = [
-  "@/lib/prisma", "@/lib/storage", "@/lib/current-user", "@/lib/mcp/server", "@/lib/mcp/fileReader",
+  "@/lib/prisma", "@/lib/storage", "@/lib/current-user", "@/lib/mcp/server", "@/lib/mcp/fileReader", "@/lib/fileRender",
   "@/lib/ensureMigrations", "@/lib/seed-data", "@/lib/workshop/store", "@/lib/pulseclock/settings",
   "@/lib/pulseclock/reports", "@/lib/calc/inventory", "child_process", "fs", "fs/promises", "net", "http", "https", "path", "crypto",
 ];
