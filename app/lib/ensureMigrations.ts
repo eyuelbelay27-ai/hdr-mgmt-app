@@ -23,3 +23,19 @@ export async function withMigrations<T>(fn: () => Promise<T>): Promise<T> {
     return fn();
   }
 }
+
+let canvasReady = false;
+/**
+ * Canvas's Admin menu flag and tables come from a migration. Run it the
+ * first time anyone opens the dashboard after a deploy, so the menu item
+ * appears without anyone running a command.
+ */
+export async function ensureCanvasTables(count: () => Promise<unknown>): Promise<void> {
+  if (canvasReady) return;
+  try {
+    await withMigrations(count);
+    canvasReady = true;
+  } catch {
+    // never block the dashboard on this
+  }
+}
