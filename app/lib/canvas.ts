@@ -25,7 +25,8 @@ export interface CanvasExpenseData {
   amount: number;
   date: string; // YYYY-MM-DD
   vatReceipt: boolean;
-  receipt: { name: string; url: string; kind: string };
+  /** null when it was paid in cash and there is no receipt. */
+  receipt: { name: string; url: string; kind: string } | null;
   aiFilled: boolean;
   createdBy: string;
   createdAt: number;

@@ -2593,6 +2593,7 @@ button.tab {
 .cv-chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 13px; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
 .cv-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .cv-pick { width: 100%; border: 2px dashed var(--accent); background: var(--accent-soft); color: var(--accent); border-radius: 14px; min-height: 64px; font: inherit; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+.cv-norec { font-size: 11px; font-weight: 600; color: var(--text-dim); background: var(--surface-2); border-radius: 8px; padding: 6px 7px; width: 44px; text-align: center; line-height: 1.15; flex-shrink: 0; }
 .cv-rec { display: flex; align-items: center; gap: 12px; }
 .cv-aibtn { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; }
 .cv-ainote { margin: 8px 0 0; font-size: 12.5px; color: var(--text-dim); }

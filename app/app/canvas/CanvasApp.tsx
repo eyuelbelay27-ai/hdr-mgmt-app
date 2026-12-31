@@ -133,14 +133,14 @@ export function CanvasApp({ initialProjects, initialExpenses, aiAvailable }: { i
         {catFilter !== "all" && <button type="button" className="cv-link" onClick={() => setCatFilter("all")}>Showing {categoryLabel(catFilter)} only · show all</button>}
 
         {!days.length ? (
-          <div className="cv-empty"><Receipt size={28} /><h2>No expenses yet</h2><p>Every expense needs its receipt photo.</p></div>
+          <div className="cv-empty"><Receipt size={28} /><h2>No expenses yet</h2><p>Add each expense, with its receipt photo when there is one.</p></div>
         ) : days.map((d) => (
           <div key={d.date}>
             <div className="cv-day"><b>{ethStr(d.date)}</b><span>{gregStr(d.date)}</span></div>
             <div className="card cv-list">
               {d.items.map((e) => (
                 <div key={e.id} className="cv-row">
-                  <Lightbox file={e.receipt} size={44} />
+                  {e.receipt ? <Lightbox file={e.receipt} size={44} /> : <span className="cv-norec" title="No receipt">No receipt</span>}
                   <button type="button" className="cv-mid" onClick={() => setESheet({ id: e.id })}>
                     <b>{e.description}</b>
                     <span>{categoryLabel(e.category)}{e.vatReceipt ? " · " : ""}{e.vatReceipt && <i className="cv-vat">VAT</i>} · {e.createdBy}</span>
@@ -344,17 +344,18 @@ function ExpenseSheetForm({ project, expense, today, aiAvailable, onClose, onSav
   return (
     <Sheet title={expense ? "Edit expense" : `Add expense · ${project.name}`} onClose={onClose}>
       <div className="cv-f">
-        <span>Receipt (required)</span>
+        <span>Receipt (optional)</span>
         <input ref={fileRef} type="file" accept="image/*,application/pdf" capture={undefined} hidden onChange={(e) => pick(e.target.files?.[0])} />
         {receipt ? (
           <div className="cv-rec">
             <Lightbox file={receipt} size={64} />
             <button type="button" className="btn btn-sm" disabled={upBusy} onClick={() => fileRef.current?.click()}>{upBusy ? "Uploading…" : "Replace"}</button>
+            <button type="button" className="btn btn-sm" disabled={upBusy} onClick={() => { setReceipt(null); setAiNote(""); }}>Remove</button>
           </div>
         ) : (
-          <button type="button" className="cv-pick" disabled={upBusy} onClick={() => fileRef.current?.click()}><Camera size={20} /> {upBusy ? "Uploading…" : "Take or choose the receipt photo"}</button>
+          <button type="button" className="cv-pick" disabled={upBusy} onClick={() => fileRef.current?.click()}><Camera size={20} /> {upBusy ? "Uploading…" : "Add receipt photo (if there is one)"}</button>
         )}
-        <em>For labor, use a photo of the signed payment sheet.</em>
+        <em>Paid in cash with no receipt? Leave it empty. For labor, a photo of the signed payment sheet is best.</em>
         {receipt && aiAvailable && (
           <button type="button" className="btn cv-aibtn" disabled={aiBusy} onClick={aiRead}><Sparkles size={15} /> {aiBusy ? "Reading…" : "Fill from receipt (AI)"}</button>
         )}
