@@ -13,7 +13,7 @@ export function toExpense(e: {
     amount: toNumber(e.amount),
     date: e.date.toISOString().slice(0, 10),
     vatReceipt: e.vatReceipt,
-    receipt: { name: e.receiptName, url: e.receiptUrl, kind: e.receiptKind },
+    receipt: e.receiptUrl ? { name: e.receiptName, url: e.receiptUrl, kind: e.receiptKind } : null,
     aiFilled: e.aiFilled,
     createdBy: e.createdBy,
     createdAt: e.createdAt.getTime(),

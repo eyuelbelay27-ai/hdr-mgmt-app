@@ -44,7 +44,7 @@ export const canvasProjects: McpTool = {
         for (const b of p.budgets) budgets[b.category] = n(b.amount);
         const ex: CanvasExpenseData[] = p.expenses.map((e) => ({
           id: e.id, projectId: e.projectId, category: e.category, description: e.description, amount: n(e.amount), date: iso(e.date)!, vatReceipt: e.vatReceipt,
-          receipt: { name: e.receiptName, url: "", kind: e.receiptKind }, aiFilled: e.aiFilled, createdBy: e.createdBy, createdAt: e.createdAt.getTime(),
+          receipt: null, aiFilled: e.aiFilled, createdBy: e.createdBy, createdAt: e.createdAt.getTime(),
         }));
         const s = projectSummary({ budgets }, ex);
         return {
@@ -72,7 +72,7 @@ export const canvasExpenses: McpTool = {
   name: "canvas_expenses",
   title: "Canvas expenses",
   description:
-    "Expenses recorded in Canvas projects (newest first): project, category, description, amount, date, whether it is a VAT / fiscal receipt, who recorded it, and a fileId for its receipt (open it with get_file). Filter by project, category, date range or VAT receipts. Includes totals for the filtered rows.",
+    "Expenses recorded in Canvas projects (newest first): project, category, description, amount, date, whether it is a VAT / fiscal receipt, who recorded it, and a fileId for its receipt when it has one (open it with get_file; cash expenses may have none). Filter by project, category, date range or VAT receipts. Includes totals for the filtered rows.",
   inputSchema: {
     type: "object",
     properties: {
@@ -117,7 +117,7 @@ export const canvasExpenses: McpTool = {
         vatReceipt: e.vatReceipt,
         recordedBy: e.createdBy,
         filledByAi: e.aiFilled,
-        receiptFileId: `canvas:${e.id}`,
+        receiptFileId: e.receiptUrl ? `canvas:${e.id}` : null,
       })),
     };
   },

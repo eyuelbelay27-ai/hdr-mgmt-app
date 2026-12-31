@@ -108,8 +108,8 @@ export async function saveExpenseAction(id: string | null, projectId: string, in
     const amount = Math.round(Number(input.amount) * 100) / 100;
     if (!(amount > 0) || amount > 999_999_999_999) return { error: "Enter an amount above zero." };
     if (!validDate(input.date)) return { error: "Choose the date." };
-    // A receipt photo or PDF is required on every expense.
-    if (!input.receipt || !isStoredUploadUrl(input.receipt.url)) return { error: "Attach the receipt (photo or PDF) before saving." };
+    // The receipt is optional (cash payments may have none), but if given it must be one of our uploads.
+    if (input.receipt && !isStoredUploadUrl(input.receipt.url)) return { error: "That receipt file isn't valid. Upload it again or remove it." };
     if (!(await prisma.canvasProject.findUnique({ where: { id: String(projectId) }, select: { id: true } }))) return { error: "Project not found." };
     const data = {
       category: input.category,
@@ -117,9 +117,10 @@ export async function saveExpenseAction(id: string | null, projectId: string, in
       amount,
       date: new Date(`${input.date}T00:00:00.000Z`),
       vatReceipt: !!input.vatReceipt,
-      receiptName: clean(input.receipt.name, 200) || "receipt",
-      receiptUrl: input.receipt.url,
-      receiptKind: clean(input.receipt.kind, 100) || "application/octet-stream",
+      // empty strings mean "no receipt" (the columns are NOT NULL)
+      receiptName: input.receipt ? clean(input.receipt.name, 200) || "receipt" : "",
+      receiptUrl: input.receipt ? input.receipt.url : "",
+      receiptKind: input.receipt ? clean(input.receipt.kind, 100) || "application/octet-stream" : "",
       aiFilled: !!input.aiFilled,
     };
     let e;

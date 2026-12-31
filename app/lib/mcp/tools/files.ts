@@ -160,7 +160,7 @@ export const listFiles: McpTool = {
         rows.push(row({ id: e.id, type: "pnl", name: e.receiptName, kind: e.receiptKind, about: e.note, amount: n(e.amount), date: e.date }));
     }
     if (want("canvas")) {
-      for (const e of await db.canvasExpense.findMany({ where: { ...range("date") }, orderBy: { date: "desc" }, take, include: { project: { select: { name: true } } } }))
+      for (const e of await db.canvasExpense.findMany({ where: { receiptUrl: { not: "" }, ...range("date") }, orderBy: { date: "desc" }, take, include: { project: { select: { name: true } } } }))
         rows.push(row({ id: e.id, type: "canvas", name: e.receiptName, kind: e.receiptKind, about: `${e.project.name}: ${e.description} (${e.category})`, amount: n(e.amount), date: e.date }));
     }
     if (want("payroll")) {
@@ -225,7 +225,7 @@ async function find(db: ReadDb, user: ToolUser, fileId: string): Promise<(Found 
     }
     case "canvas": {
       const e = await db.canvasExpense.findUnique({ where: { id }, include: { project: { select: { name: true } } } });
-      return e ? done(e.receiptUrl, e.receiptName, e.receiptKind, `${s.label}, ${e.project.name}: ${e.description}, ${n(e.amount)} ETB`) : null;
+      return e && e.receiptUrl ? done(e.receiptUrl, e.receiptName, e.receiptKind, `${s.label}, ${e.project.name}: ${e.description}, ${n(e.amount)} ETB`) : null;
     }
     case "payroll": {
       const e = await db.payrollEntry.findUnique({ where: { id }, include: { employee: { select: { name: true } } } });
