@@ -2608,3 +2608,8 @@ button.tab {
   .cv-head h1 { font-size: 28px; }
   .cv-budgets { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Purchase order Paid / Unpaid pill */
+.po-pay { display: table; margin-top: 4px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: .06em; line-height: 1.2; border: 2px solid transparent; }
+.po-pay.paid { background: #1f9d55; color: #fff; border-color: #17763f; }
+.po-pay.unpaid { background: #fff1d6; color: #9a4a00; border-color: #e08a00; }
