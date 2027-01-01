@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/current-user";
-import { ensureCanvasTables } from "@/lib/ensureMigrations";
+import { ensureCanvasTables, ensurePoPaidColumns } from "@/lib/ensureMigrations";
 import { prisma } from "@/lib/prisma";
 import { JobStatus } from "@prisma/client";
 import { canSeePage, canSeeTab, type TabKey } from "@/lib/permissions";
@@ -60,6 +60,7 @@ export default async function DashboardPage({
 
   const sp = await searchParams;
   await ensureCanvasTables(() => prisma.canvasProject.count());
+  await ensurePoPaidColumns(() => prisma.purchaseOrder.count({ where: { paid: true } }));
   const counts = await prisma.job.groupBy({ by: ["status"], _count: { _all: true } });
   const countFor = (status: string) => counts.find((c) => c.status === status)?._count._all ?? 0;
 

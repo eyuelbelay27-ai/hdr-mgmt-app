@@ -181,6 +181,9 @@ export async function revertPurchaseOrderApprovalAction(poId: string): Promise<v
       audited: false,
       auditedBy: null,
       auditedAt: null,
+      paid: false,
+      paidBy: null,
+      paidAt: null,
       history: { create: { text: `${user.name} undid the approval of this purchase order.` } },
     },
   });
@@ -220,6 +223,51 @@ export async function uploadPurchaseOrderReceiptAction(
   });
   revalidatePath("/");
   return { error: null, receipt: { receiptName: receipt.name, receiptUrl: receipt.url, receiptKind: receipt.kind } };
+}
+
+/**
+ * Mark Paid — approval and payment are separate. Needs a receipt: either one
+ * already attached, or one chosen now (uploaded and saved in the same step).
+ * Same permission as approving.
+ */
+export async function markPurchaseOrderPaidAction(
+  poId: string,
+  _prevState: ActionState,
+  formData: FormData
+): Promise<ActionState & { paidBy?: string }> {
+  const user = await requireCurrentUser();
+  try {
+    requireAction(user, "approvePurchaseOrder", "edit");
+  } catch (err) {
+    if (err instanceof PermissionError) return { error: err.message };
+    throw err;
+  }
+
+  const po = await prisma.purchaseOrder.findUnique({ where: { id: poId }, select: { status: true, paid: true, receiptUrl: true } });
+  if (!po) return { error: "Purchase order not found." };
+  if (po.status !== "Approved") return { error: "Only an approved purchase order can be marked Paid." };
+  if (po.paid) return { error: "This purchase order is already marked Paid." };
+
+  const file = getUploadedFile(formData, "receipt");
+  if (!file && !po.receiptUrl) return { error: "Attach the receipt to mark this purchase order Paid." };
+  const receipt = file ? await saveUpload(file) : null;
+
+  await prisma.purchaseOrder.update({
+    where: { id: poId },
+    data: {
+      paid: true,
+      paidBy: user.name,
+      paidAt: new Date(),
+      ...(receipt ? { receiptName: receipt.name, receiptUrl: receipt.url, receiptKind: receipt.kind } : {}),
+      history: { create: { text: `${user.name} marked this purchase order Paid${receipt ? " and attached the receipt" : ""}.` } },
+    },
+  });
+  revalidatePath("/");
+  return {
+    error: null,
+    paidBy: user.name,
+    ...(receipt ? { receipt: { receiptName: receipt.name, receiptUrl: receipt.url, receiptKind: receipt.kind } } : {}),
+  };
 }
 
 /** Audited requires a receipt on file to review first (Section 8.7 addendum). */
