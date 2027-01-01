@@ -17,6 +17,8 @@ export interface POListItem {
   receiptKind: string | null;
   audited: boolean;
   auditedBy: string | null;
+  paid: boolean;
+  paidBy: string | null;
   note: string | null;
 }
 
@@ -35,6 +37,8 @@ export function toListItem(po: {
   receiptKind: string | null;
   audited: boolean;
   auditedBy: string | null;
+  paid: boolean;
+  paidBy: string | null;
   note: string | null;
 }): POListItem {
   return {
@@ -52,6 +56,8 @@ export function toListItem(po: {
     receiptKind: po.receiptKind,
     audited: po.audited,
     auditedBy: po.auditedBy,
+    paid: po.paid,
+    paidBy: po.paidBy,
     note: po.note,
   };
 }

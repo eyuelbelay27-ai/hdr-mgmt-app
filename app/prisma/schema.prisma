@@ -510,6 +510,12 @@ model PurchaseOrder {
   auditedBy   String?
   auditedAt   DateTime?
 
+  // Payment is separate from approval: an Approved order starts Unpaid and
+  // can only be marked Paid once a receipt is attached.
+  paid   Boolean   @default(false)
+  paidBy String?
+  paidAt DateTime?
+
   history        PurchaseOrderHistoryEntry[]
   inventoryEntry InventoryEntry?
 

@@ -7,6 +7,7 @@ import { RejectPOControl } from "./RejectPOControl";
 import { UndoApprovalControl } from "./UndoApprovalControl";
 import { DeletePOControl } from "./DeletePOControl";
 import { POReceiptUpload } from "./POReceiptUpload";
+import { POMarkPaid } from "./POMarkPaid";
 import { Lightbox } from "./Lightbox";
 import {
   approvePurchaseOrderAction,
@@ -98,7 +99,7 @@ export function POBoard({
               <td data-label="Category">{po.category === "cash" ? "Cash" : "Stock"}</td>
               <td className="mono" data-label="Qty">{po.qty}</td>
               <td className="mono" data-label="Total">{po.total.toLocaleString()}</td>
-              <td data-label="Status">{po.status}</td>
+              <td data-label="Status">{po.status}{po.status === "Approved" && <span className={`tag ${po.paid ? "tag-ok" : ""}`} style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: po.paid ? "var(--success)" : "var(--accent)" }}>{po.paid ? "Paid" : "Unpaid"}</span>}</td>
               <td data-label="Receipt" data-span={po.status === "Approved" && !po.receiptUrl && canUploadReceipt ? "full" : undefined}>
                 {po.receiptUrl ? (
                   <Lightbox file={{ name: po.receiptName ?? "receipt", url: po.receiptUrl, kind: po.receiptKind ?? "" }} size={36} />
@@ -127,8 +128,11 @@ export function POBoard({
                     {po.status === "Approved" && canRevert && (
                       <UndoApprovalControl
                         poId={po.id}
-                        onReverted={() => handleUpdate(po.id, { status: "Pending", audited: false, auditedBy: null })}
+                        onReverted={() => handleUpdate(po.id, { status: "Pending", audited: false, auditedBy: null, paid: false, paidBy: null })}
                       />
+                    )}
+                    {po.status === "Approved" && !po.paid && canApprove && (
+                      <POMarkPaid poId={po.id} hasReceipt={!!po.receiptUrl} onPaid={(patch) => handleUpdate(po.id, patch)} />
                     )}
                     {po.status === "Approved" && !po.audited && canAudit && (
                       <button className="btn btn-sm btn-primary" type="button" onClick={() => handleAudit(po.id)}>
